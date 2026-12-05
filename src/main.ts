@@ -784,7 +784,10 @@ function searchAllMessages(state: ManagerSnapshot, rawQuery: string, limit = 24)
         groupId: g.id,
         msgId: m.id,
         title: g.name,
-        badge: m.senderName || (m.role === "user" ? t("我") : t("群聊")),
+        badge:
+          m.role === "user" && (!m.senderName || m.senderName === "我")
+            ? t("我")
+            : m.senderName || t("群聊"),
         snippet: makeSearchSnippet(m.content, q),
         createdAtMs: m.createdAtMs,
       });
@@ -1758,7 +1761,7 @@ function buildSidebarQuotaSummary(
         narrowText: extraPct !== null ? t("额外 {0}%", extraPct) : t("用额外"),
         resetText: formatCompactSidebarReset(d.extraSubtext ?? d.planSubtext ?? null),
         title:
-          [d.extraLabel, d.extraValue, d.extraSubtext].filter(Boolean).join(" · ") || shortExtra,
+          [d.extraLabel, d.extraValue, d.extraSubtext ? t(d.extraSubtext) : null].filter(Boolean).join(" · ") || shortExtra,
       };
     }
 
@@ -1892,7 +1895,7 @@ function showQuotaHoverPopover(stripEl: HTMLElement, fromRerender = false): void
   const detailHtml = acc.quotaDetail
     ? `${renderQuotaDetailPanel(acc.quotaDetail, quotaState.status, quotaState.extraDepleted)}${
         acc.quotaDetail.extraSubtext
-          ? `<div class="wx-quota-popover-note">${escapeHtml(acc.quotaDetail.extraSubtext)}</div>`
+          ? `<div class="wx-quota-popover-note">${escapeHtml(t(acc.quotaDetail.extraSubtext))}</div>`
           : ""
       }`
     : `<div class="wx-quota-popover-fallback">${escapeHtml(acc.quotaText || "")}</div>`;
@@ -2241,7 +2244,7 @@ function renderDesktopChatsTab(state: ManagerSnapshot, query: string): string {
     const lastTs = lastMsg?.createdAtMs ?? g.createdAtMs;
     const rawPreview = lastMsg
       ? lastMsg.content.trim()
-        ? `${lastMsg.senderName || (lastMsg.role === "user" ? t("我") : "AI")}: ${lastMsg.content.trim()}`
+        ? `${lastMsg.role === "user" && (!lastMsg.senderName || lastMsg.senderName === "我") ? t("我") : lastMsg.senderName || "AI"}: ${lastMsg.content.trim()}`
         : lastMsg.media && lastMsg.media.length > 0
           ? t("{0}: [附件 {1}]", lastMsg.senderName || "AI", lastMsg.media.length)
           : t("{0} 位成员协同", g.members.length)
@@ -3352,6 +3355,9 @@ function groupByMemberCategory<T extends { key: AccountKey }>(
 }
 
 function resolveGroupMessageSenderName(state: ManagerSnapshot, msg: GroupChatMessage): string {
+  if (msg.role === "user" && (!msg.senderName || msg.senderName === "我")) {
+    return t("我");
+  }
   if (msg.sender && isExternalProviderId(msg.sender.providerId)) {
     return findExternalAgent(state, msg.sender)?.name || msg.senderName;
   }
@@ -3625,7 +3631,7 @@ function formatShortExtraText(
       : parsed.main.replace(/^已使用\s*/, "").trim();
   const notePart = parsed.note
     ? parsed.note
-        .replace(/^剩余\s*/, "余 ")
+        .replace(/^剩余\s*/, t("余 "))
         .replace(/个?口令$/, "")
         .replace(/\s*tokens?$/i, "")
         .trim()
@@ -3745,7 +3751,7 @@ function renderQuotaDetailPanel(
   const fullExtraTitle = [
     detail.extraLabel,
     detail.extraValue,
-    detail.extraSubtext,
+    detail.extraSubtext ? t(detail.extraSubtext) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -4400,7 +4406,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                   .map((acc) => {
                     const key = `${acc.providerId}:${acc.uuid}`;
                     const checked = selectedKeySet.has(key.toLowerCase());
-                    const providerLabel = acc.providerId === "muse" ? "Muse" : acc.providerId === "hark" ? "Hark" : acc.providerId === "cue" ? "Cue" : acc.providerId === "xiaodou" ? "小豆" : acc.providerId === "dot" ? "Dot" : acc.providerId;
+                    const providerLabel = acc.providerId === "muse" ? "Muse" : acc.providerId === "hark" ? "Hark" : acc.providerId === "cue" ? "Cue" : acc.providerId === "xiaodou" ? t("小豆") : acc.providerId === "dot" ? "Dot" : acc.providerId;
                     const authLabel = acc.authState === "authenticated" ? t("已登录") : t("未登录");
                     return `
                       <label class="sync-account-pick-item">
@@ -4638,6 +4644,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
             <select id="modal-language-select" class="modal-input setting-select">
               <option value="zh-CN" lang="zh-CN" ${getLanguage() === "zh-CN" ? "selected" : ""}>简体中文</option>
               <option value="en" lang="en" ${getLanguage() === "en" ? "selected" : ""}>English</option>
+              <option value="id" lang="id" ${getLanguage() === "id" ? "selected" : ""}>Bahasa Indonesia</option>
             </select>
           </label>
           <div class="notify-sound-panel">
@@ -5116,7 +5123,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       `;
     } else if (kModal.tab === "skills") {
       const presetsHtml = GROUP_SKILL_PRESETS.map((p, idx) => {
-        const added = kModal.skillsDraft.some((s) => s.name === p.name);
+        const added = kModal.skillsDraft.some((s) => s.name === p.name || s.name === t(p.name));
         return `<button class="skill-preset-chip" data-add-skill-preset="${idx}" type="button" title="${escapeHtml(t(p.description))}" ${saving || added ? "disabled" : ""}>${added ? "✓" : "+"} ${escapeHtml(t(p.name))}</button>`;
       }).join("");
 
@@ -5759,18 +5766,18 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                 ? `<div class="modal-hint">${tHtml("暂无模板，可在下方新增。")}</div>`
                 : templates
                     .map(
-                      (t) => `
+                      (tpl) => `
                     <div class="tpl-item">
                       <div class="tpl-item-main">
                         <div class="tpl-item-head">
-                          <code class="tpl-shortcut">/${escapeHtml(t.shortcut)}</code>
-                          <span class="tpl-title">${escapeHtml(t.title)}</span>
+                          <code class="tpl-shortcut">/${escapeHtml(tpl.shortcut)}</code>
+                          <span class="tpl-title">${escapeHtml(t(tpl.title))}</span>
                         </div>
-                        <div class="tpl-preview">${escapeHtml(t.content)}</div>
+                        <div class="tpl-preview">${escapeHtml(t(tpl.content))}</div>
                       </div>
                       <div class="tpl-item-ops">
-                        <button class="mini-btn" data-edit-tpl-id="${escapeHtml(t.id)}" type="button" ${saving ? "disabled" : ""}>${tHtml("编辑")}</button>
-                        <button class="mini-btn danger" data-delete-tpl-id="${escapeHtml(t.id)}" type="button" ${saving ? "disabled" : ""}>${tHtml("删除")}</button>
+                        <button class="mini-btn" data-edit-tpl-id="${escapeHtml(tpl.id)}" type="button" ${saving ? "disabled" : ""}>${tHtml("编辑")}</button>
+                        <button class="mini-btn danger" data-delete-tpl-id="${escapeHtml(tpl.id)}" type="button" ${saving ? "disabled" : ""}>${tHtml("删除")}</button>
                       </div>
                     </div>
                   `
@@ -7432,7 +7439,7 @@ function renderNativeDirectStageCard(
       : acc.quotaText && acc.quotaText !== "协议已连接"
         ? acc.quotaText
         : "";
-    const cueQuotaTitle = acc.quotaDetail?.extraSubtext || cueQuotaLabel;
+    const cueQuotaTitle = (acc.quotaDetail?.extraSubtext ? t(acc.quotaDetail.extraSubtext) : "") || cueQuotaLabel;
     const subHtml = [
       cookieInfo
         ? `<span class="cue-sub-pill ${cookieInfo.tone}" title="${escapeHtml(cookieInfo.detailText)}">${escapeHtml(cookieInfo.shortText)}</span>`
@@ -10259,10 +10266,11 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       if (!picked || !inputEl || activeStart < 0) return;
       const cursor = inputEl.selectionStart ?? inputEl.value.length;
       const val = inputEl.value;
-      const nextVal = val.slice(0, activeStart) + picked.content + val.slice(cursor);
+      const pickedContent = t(picked.content);
+      const nextVal = val.slice(0, activeStart) + pickedContent + val.slice(cursor);
       inputEl.value = nextVal;
       onDraftChange(nextVal);
-      const nextCursor = activeStart + picked.content.length;
+      const nextCursor = activeStart + pickedContent.length;
       inputEl.setSelectionRange(nextCursor, nextCursor);
       hide();
     };
@@ -10278,10 +10286,10 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         `<div class="group-mention-group-title">${tHtml("快捷指令模板（↑↓选择 · Enter插入）")}</div>` +
         filtered
           .map(
-            (t, i) => `
+            (tpl, i) => `
           <button class="group-mention-item ${i === activeIdx ? "active" : ""}" data-slash-idx="${i}" type="button">
-            <span class="group-mention-item-label">/${escapeHtml(t.shortcut)} · ${escapeHtml(t.title)}</span>
-            <span class="group-mention-item-sub">${escapeHtml(t.content.slice(0, 48))}</span>
+            <span class="group-mention-item-label">/${escapeHtml(tpl.shortcut)} · ${escapeHtml(t(tpl.title))}</span>
+            <span class="group-mention-item-sub">${escapeHtml(t(tpl.content).slice(0, 48))}</span>
           </button>
         `
           )
@@ -10402,7 +10410,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
           {
             label: t("全体成员"),
             sub: t("向全部有效成员转发"),
-            insert: getLanguage() === "en" ? "all" : "全体成员",
+            insert: getLanguage() === "zh-CN" ? "全体成员" : "all",
           },
           ...groupByMemberCategory(
             state,
@@ -10705,7 +10713,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
 
   document.querySelector<HTMLSelectElement>("#modal-language-select")?.addEventListener("change", (event) => {
     const value = (event.currentTarget as HTMLSelectElement).value;
-    if (value !== "zh-CN" && value !== "en") return;
+    if (value !== "zh-CN" && value !== "en" && value !== "id") return;
     setLanguage(value);
     void syncNativeLanguage();
     rerenderPreservingScroll();
@@ -13528,7 +13536,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       const idx = Number(btn.dataset.addSkillPreset ?? "-1");
       const preset = GROUP_SKILL_PRESETS[idx];
       if (!preset) return;
-      if (modal.skillsDraft.some((s) => s.name === preset.name)) return;
+      const localizedName = t(preset.name);
+      if (modal.skillsDraft.some((s) => s.name === preset.name || s.name === localizedName)) return;
       if (modal.skillsDraft.length >= 30) {
         modal.error = t("单个群聊最多支持 30 个共享技能");
         render();
@@ -13536,9 +13545,9 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       }
       modal.skillsDraft.push({
         id: `skill_${Date.now()}_${idx}`,
-        name: preset.name,
-        description: preset.description,
-        content: preset.content,
+        name: localizedName,
+        description: t(preset.description),
+        content: t(preset.content),
         enabled: true,
       });
       modal.error = undefined;
@@ -14365,8 +14374,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       if (!tpl) return;
       modal.editingId = tpl.id;
       modal.shortcutDraft = tpl.shortcut;
-      modal.titleDraft = tpl.title;
-      modal.contentDraft = tpl.content;
+      modal.titleDraft = t(tpl.title);
+      modal.contentDraft = t(tpl.content);
       modal.error = undefined;
       render();
     });
