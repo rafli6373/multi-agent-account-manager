@@ -321,6 +321,9 @@ export interface GroupChatRecord {
   workflowMode?: GroupWorkflowMode;
   maxRelayHops?: number;
   threadBindings?: GroupThreadBinding[];
+  activeTopicId?: string | null;
+  activeTopicTitle?: string | null;
+  archivedTopics?: DirectChatTopic[];
 }
 
 export interface CueDirectChatRecord {

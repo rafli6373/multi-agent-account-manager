@@ -200,6 +200,7 @@ type ModalMode =
       group?: GroupChatRecord;
       nameDraft: string;
       selectedMembers: AccountKey[];
+      teamPresetId?: string;
       error?: string;
       saving?: boolean;
     }
@@ -613,6 +614,66 @@ const GROUP_SKILL_PRESETS: Array<Omit<GroupSharedSkill, "id" | "enabled">> = [
   },
 ];
 
+interface GroupTeamPreset {
+  id: string;
+  name: string;
+  summary: string;
+  workflowMode: GroupWorkflowMode;
+  roles: string[];
+  skillPresetIndex?: number;
+}
+
+const GROUP_TEAM_PRESETS: GroupTeamPreset[] = [
+  {
+    id: "coding",
+    name: "开发团队",
+    summary: "架构师 → 开发者 → 代码审计（评审流）",
+    workflowMode: "review",
+    roles: [
+      "系统架构师：设计整体方案、数据结构与接口边界",
+      "主力开发者：编写清晰、可直接运行的完整实现代码",
+      "代码与安全审计员：排查 bug、边界条件、并发隐患与性能问题",
+    ],
+    skillPresetIndex: 1,
+  },
+  {
+    id: "research",
+    name: "研究与写作",
+    summary: "研究员 → 撰稿人 → 核查编辑（评审流）",
+    workflowMode: "review",
+    roles: [
+      "深度研究员：梳理背景资料、关键事实、数据与多角度观点",
+      "主笔撰稿人：将资料组织成结构清晰、表达流畅的成稿",
+      "事实核查与编辑：核验逻辑漏洞、纠正错误并润色精简表达",
+    ],
+    skillPresetIndex: 2,
+  },
+  {
+    id: "debate",
+    name: "正反辩论",
+    summary: "正方 → 反方 → 综合裁判（并行讨论）",
+    workflowMode: "parallel",
+    roles: [
+      "正方支持者：充分论证该方案的价值、可行性与收益",
+      "反方质疑者：扮演魔鬼代言人，找出隐含风险、盲点与反例",
+      "务实决策官：平衡利弊与成本，给出客观可执行的最终建议",
+    ],
+    skillPresetIndex: 2,
+  },
+  {
+    id: "brainstorm",
+    name: "头脑风暴",
+    summary: "创意发散 → 策略落地 → 风险把关（并行讨论）",
+    workflowMode: "parallel",
+    roles: [
+      "创意发散者：提出大胆、新颖、跳出常规的多种点子",
+      "落地策略师：将创意转化为具体步骤、优先级与执行路径",
+      "风险把关人：评估资源瓶颈、潜在障碍并提出规避方案",
+    ],
+    skillPresetIndex: 0,
+  },
+];
+
 const EXTERNAL_AGENT_PRESETS: Array<{
   label: string;
   kind: ExternalAgentKind;
@@ -703,6 +764,12 @@ const ICON_WIN_CLOSE = `<svg width="10" height="10" viewBox="0 0 12 12" stroke="
 const ICON_DASHBOARD = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>`;
 const ICON_TEMPLATE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
 const ICON_HISTORY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`;
+const ICON_REPLY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>`;
+const ICON_STOP = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`;
+const ICON_COLUMNS = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>`;
+const ICON_LIST_VIEW = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`;
+const ICON_JUDGE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="m3 15 2-8 2 8a2 2 0 0 1-4 0Z"/><path d="m17 15 2-8 2 8a2 2 0 0 1-4 0Z"/></svg>`;
+const ICON_ATTACH = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
 
 const CUSTOM_SITE_PRESETS: Array<{ name: string; shortName: string; entryUrl: string; allowedHosts: string }> = [
   { name: "ChatGPT", shortName: "GPT", entryUrl: "https://chatgpt.com/", allowedHosts: "auth.openai.com, openai.com" },
@@ -1462,6 +1529,26 @@ function modalOverlayClass(): string {
 const groupDrafts: Record<string, string> = {};
 const groupTargets: Record<string, AccountKey[]> = {};
 const groupAutoChannels: Record<string, string[]> = {};
+const groupAttachedFiles: Record<string, DirectDraftAttachment[]> = {};
+type GroupReplyTarget = {
+  msgId: string;
+  senderName: string;
+  snippet: string;
+  senderKey?: AccountKey | null;
+};
+const groupReplyTargets: Record<string, GroupReplyTarget | null> = {};
+let groupAttachError = "";
+let groupTopicsOpen = false;
+let groupComparePickerOpen = false;
+let groupDeleteConfirmMsgId: string | null = null;
+const GROUP_LAYOUT_STORAGE_KEY = "maam_group_layout_mode";
+let groupLayoutMode: "list" | "compare" = (() => {
+  try {
+    return localStorage.getItem(GROUP_LAYOUT_STORAGE_KEY) === "compare" ? "compare" : "list";
+  } catch {
+    return "list";
+  }
+})();
 let newTopicConfirmGroupId: string | null = null;
 type ChatScrollState = {
   scrollTop: number;
@@ -5079,11 +5166,36 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       Boolean(pickerContent)
     );
 
+    const teamPresetsHtml = !editing
+      ? `
+        <div class="team-presets-box">
+          <div class="team-presets-label">${tHtml("团队预设（可选，创建后自动配置分工与模式）：")}</div>
+          <div class="team-presets-row">
+            <button class="skill-preset-chip ${!gModal.teamPresetId ? "active" : ""}" data-select-team-preset="" type="button" ${saving ? "disabled" : ""}>${tHtml("不套用")}</button>
+            ${GROUP_TEAM_PRESETS.map(
+              (preset) =>
+                `<button class="skill-preset-chip ${gModal.teamPresetId === preset.id ? "active" : ""}" data-select-team-preset="${escapeHtml(preset.id)}" type="button" title="${escapeHtml(t(preset.summary))}" ${saving ? "disabled" : ""}>${escapeHtml(t(preset.name))}</button>`
+            ).join("")}
+          </div>
+          ${
+            gModal.teamPresetId
+              ? `<div class="team-preset-hint">${escapeHtml(
+                  t(
+                    GROUP_TEAM_PRESETS.find((p) => p.id === gModal.teamPresetId)?.summary ?? ""
+                  )
+                )}</div>`
+              : ""
+          }
+        </div>
+      `
+      : "";
+
     return `
       <div class="${modalOverlayClass()}" role="dialog" aria-modal="true">
         <div class="modal-card group-modal-card">
           <div class="modal-title">${editing ? t("编辑「{0}」", escapeHtml(gModal.group!.name)) : t("创建群聊")}</div>
           <input id="modal-group-name-input" class="modal-input" maxlength="32" placeholder="${tHtml("群聊名称（如：产品头脑风暴）")}" aria-label="${tHtml("群聊名称")}" value="${escapeHtml(gModal.nameDraft)}" ${saving ? "disabled" : ""} />
+          ${teamPresetsHtml}
           <div class="group-picker-head-row">
             <div class="modal-desc">${tHtml("选择参与群聊的网页账号或 API / CLI 成员")}</div>
             <button id="open-external-agents-from-group-btn" class="mini-btn primary-text" type="button" ${saving ? "disabled" : ""}>${tHtml("+ 管理 API/CLI")}</button>
@@ -5241,8 +5353,17 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
         })
         .join("");
 
+      const roleTeamPresetsHtml = GROUP_TEAM_PRESETS.map(
+        (preset) =>
+          `<button class="skill-preset-chip" data-apply-role-team-preset="${escapeHtml(preset.id)}" type="button" title="${escapeHtml(t(preset.summary))}" ${saving ? "disabled" : ""}>+ ${escapeHtml(t(preset.name))}</button>`
+      ).join("");
+
       tabBody = `
         <div class="modal-desc">${tHtml("配置各成员专属分工指令，并可查看/重置网页成员绑定的群聊独立会话 URL。")}</div>
+        <div class="skill-presets-row">
+          <span class="skill-presets-label">${tHtml("一键套用团队分工预设：")}</span>
+          ${roleTeamPresetsHtml}
+        </div>
         <div class="role-list">${roleRowsHtml || `<div class="group-picker-empty">${tHtml("暂无成员")}</div>`}</div>
       `;
     } else {
@@ -8545,190 +8666,288 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
       )
     : activeGroup.messages;
 
-  let prevGroupMsgMs: number | null = null;
-  const msgsHtml =
-    activeGroup.messages.length === 0
+  const isMobile = isMobilePlatform(state.platform);
+  const useCompareLayout = !isMobile && groupLayoutMode === "compare" && !groupQ;
+  const hasInflightGroupReplies = activeGroup.messages.some(
+    (m) => m.status === "queued" || m.status === "sending" || m.status === "streaming"
+  );
+  const groupArchivedTopics = activeGroup.archivedTopics ?? [];
+  const hasGroupTopics = groupArchivedTopics.length > 0;
+  const activeGroupTopicTitle = activeGroup.activeTopicTitle?.trim() || t("当前对话");
+  const groupTopicsPopoverHtml =
+    groupTopicsOpen && (hasGroupTopics || activeGroup.messages.length > 0)
       ? `
-        <div class="group-empty-chat">
-          <div class="group-empty-title">${tHtml("群聊已就绪")}</div>
-          <div class="group-empty-desc">${tHtml("可在下方切换「并行」「评审流」或「A2A 接力」协作模式；输入 @ 可模糊点名，网页成员将自动绑定独立专属会话。")}</div>
+        <div class="direct-topics-popover group-topics-popover" role="menu">
+          <div class="direct-topics-head">
+            <span>${tHtml("历史话题 ({0})", groupArchivedTopics.length)}</span>
+            <button id="group-topics-close-btn" class="mini-link-btn" type="button">${tHtml("关闭")}</button>
+          </div>
+          <div class="direct-topic-item active">
+            <div class="direct-topic-main">
+              <div class="direct-topic-title">${escapeHtml(activeGroupTopicTitle)}</div>
+              <div class="direct-topic-meta">${tHtml("进行中 · {0} 条消息", activeGroup.messages.length)}</div>
+            </div>
+            ${activeGroup.messages.length > 0 ? `<button class="mini-link-btn danger" data-delete-group-topic-id="__current__" type="button" title="${tHtml("清空当前对话记录")}">${tHtml("清空")}</button>` : ""}
+          </div>
+          ${groupArchivedTopics
+            .map(
+              (topic) => `
+              <div class="direct-topic-item">
+                <button class="direct-topic-pick" data-switch-group-topic-id="${escapeHtml(topic.id)}" type="button">
+                  <div class="direct-topic-title">${escapeHtml(topic.title)}</div>
+                  <div class="direct-topic-meta">${tHtml("{0} · {1} 条消息", formatShortTime(topic.updatedAtMs), topic.messages.length)}</div>
+                </button>
+                <button class="mini-link-btn danger" data-delete-group-topic-id="${escapeHtml(topic.id)}" type="button" title="${tHtml("删除话题")}">×</button>
+              </div>
+            `
+            )
+            .join("")}
         </div>
       `
-      : visibleGroupMessages.length === 0
+      : "";
+
+  const renderGroupMessageItem = (msg: GroupChatMessage, compactCompare = false): string => {
+    const showTimeDivider = !compactCompare && shouldShowChatTimeDivider(prevGroupMsgMs, msg.createdAtMs);
+    if (!compactCompare) {
+      prevGroupMsgMs = msg.createdAtMs;
+    }
+    const timeDividerHtml = showTimeDivider
+      ? `<div class="chat-time-divider"><span>${escapeHtml(formatChatDividerTime(msg.createdAtMs))}</span></div>`
+      : "";
+    const isDeleteConfirming = groupDeleteConfirmMsgId === msg.id;
+    const deleteBtnHtml = `<button class="group-pin-icon-btn danger ${isDeleteConfirming ? "is-confirming" : ""}" data-delete-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${isDeleteConfirming ? tHtml("再次点击确认删除") : tHtml("删除消息")}" aria-label="${tHtml("删除消息")}" type="button">${ICON_TRASH}</button>`;
+    const replyBtnHtml = msg.content.trim()
+      ? `<button class="group-pin-icon-btn" data-reply-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("引用回复")}" aria-label="${tHtml("引用回复")}" type="button">${ICON_REPLY}</button>`
+      : "";
+
+    if (msg.role === "user") {
+      const targetSummary =
+        !msg.content.includes("@") &&
+        msg.targets.length > 0 &&
+        msg.targets.length < activeGroup.members.length
+          ? `<div class="group-msg-targets">@${msg.targets
+              .map((tgt) => {
+                const meta = resolveMemberMeta(state, tgt);
+                const isDup =
+                  (groupAliasCounts.get(meta.alias.trim().toLowerCase()) ?? 0) > 1;
+                return isDup
+                  ? `${meta.alias}(${memberProviderTag(tgt.providerId)})`
+                  : meta.alias;
+              })
+              .map(escapeHtml)
+              .join(" · @")}</div>`
+          : "";
+      const userMediaItems = msg.media ?? [];
+      const userMediaHtml =
+        userMediaItems.length > 0
+          ? `<div class="group-msg-media user-media">
+              ${userMediaItems
+                .map((m) => {
+                  if (m.kind === "image" && m.url) {
+                    return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(m.name || t("点击查看大图"))}"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("图片"))}" loading="lazy" /></a>`;
+                  }
+                  return `<span class="group-media-file-chip">${escapeHtml(m.name || t("附件"))}</span>`;
+                })
+                .join("")}
+            </div>`
+          : "";
+      return `
+        ${timeDividerHtml}
+        <div class="group-msg user" data-msg-id="${escapeHtml(msg.id)}">
+          <div class="group-msg-user-col">
+            <div class="group-bubble user">
+              ${targetSummary}
+              ${msg.content.trim() ? `<div class="group-msg-text md-rendered">${renderMessageTextWithMentions(msg.content, memberAliases)}</div>` : ""}
+              ${userMediaHtml}
+              <div class="group-save-ctx-wrap ${isDeleteConfirming ? "is-active" : ""}">
+                ${replyBtnHtml}
+                ${msg.content.trim() ? `<button class="group-pin-icon-btn" data-copy-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("复制消息")}" aria-label="${tHtml("复制消息")}" type="button">${ICON_COPY}</button>` : ""}
+                ${msg.content.trim() ? `<button class="group-pin-icon-btn" data-pin-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("沉淀到共享上下文")}" aria-label="${tHtml("沉淀到共享上下文")}" type="button">${ICON_PIN}</button>` : ""}
+                ${deleteBtnHtml}
+              </div>
+            </div>
+          </div>
+          ${renderUserAvatarHtml()}
+        </div>
+      `;
+    }
+
+    const senderKey = msg.sender;
+    const meta = senderKey ? resolveMemberMeta(state, senderKey) : null;
+    const senderDisplayName = resolveGroupMessageSenderName(state, msg);
+    const jumpAttrs = senderKey
+      ? meta?.isExternal
+        ? `data-open-ext-agent-id="${escapeHtml(senderKey.uuid)}"`
+        : `data-jump-provider="${escapeHtml(senderKey.providerId)}" data-jump-uuid="${escapeHtml(senderKey.uuid)}"`
+      : "";
+    const isMsgInflight =
+      msg.status === "queued" || msg.status === "sending" || msg.status === "streaming";
+    const statusPill =
+      msg.status === "queued"
+        ? `<span class="group-status-pill queued">${tHtml("候场中")}</span>`
+        : msg.status === "sending"
+          ? `<span class="group-status-pill sending">${tHtml("思考中…")}</span>`
+          : msg.status === "streaming"
+            ? `<span class="group-status-pill streaming">${tHtml("输入中…")}</span>`
+            : msg.status === "needs_auth"
+              ? `<span class="group-status-pill warn">${tHtml("需重新登录")}</span>`
+              : msg.status === "error"
+                ? `<span class="group-status-pill err">${tHtml("发送受阻")}</span>`
+                : "";
+    const stagePill = msg.stageLabel
+      ? `<span class="group-stage-pill">${escapeHtml(msg.stageLabel)}</span>`
+      : "";
+
+    const mediaItems = msg.media ?? [];
+    const mediaHtml =
+      mediaItems.length > 0
+        ? `<div class="group-msg-media">
+            ${mediaItems
+              .map((m) => {
+                if (m.kind === "image") {
+                  return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(m.name || t("点击查看大图"))}"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("生成图片"))}" loading="lazy" /></a>`;
+                }
+                if (m.kind === "video") {
+                  return `<video class="group-media-video" src="${escapeHtml(m.url)}" controls preload="metadata"></video>`;
+                }
+                return `<a class="group-media-file" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.name || t("查看附件"))}</a>`;
+              })
+              .join("")}
+          </div>`
+        : "";
+
+    const bodyContent =
+      msg.content.trim() || mediaHtml
+        ? `${msg.content.trim() ? `<div class="group-msg-text md-rendered">${renderMessageTextWithMentions(msg.content, memberAliases)}</div>` : ""}${mediaHtml}`
+        : msg.status === "queued"
+          ? `<div class="group-msg-pending">${tHtml("正在协调成员次序，稍后接入发言…")}</div>`
+          : msg.status === "sending"
+            ? `<div class="group-msg-pending">${tHtml("已收到问题，正在组织思路…")}</div>`
+            : msg.status === "streaming"
+              ? `<div class="group-msg-pending">${tHtml("正在输入回复内容…")}</div>`
+              : "";
+
+    const canSyncReply = Boolean(
+      senderKey && !meta?.isExternal && !isMsgInflight
+    );
+    const isSyncing = syncingMsgIds.has(msg.id);
+    const stopOneBtnHtml = isMsgInflight
+      ? `<button class="group-pin-icon-btn danger" data-stop-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("停止当前回复")}" aria-label="${tHtml("停止当前回复")}" type="button">${ICON_STOP}</button>`
+      : "";
+    const syncBtnHtml = canSyncReply
+      ? `<button class="group-pin-icon-btn ${isSyncing ? "is-spinning" : ""}" data-sync-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("同步最新回复（不重发）")}" aria-label="${tHtml("同步最新回复")}" type="button" ${isSyncing ? "disabled" : ""}>${ICON_REFRESH}</button>`
+      : "";
+    const pinBtnHtml = msg.content.trim()
+      ? `<button class="group-pin-icon-btn" data-pin-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("沉淀到共享上下文")}" aria-label="${tHtml("沉淀到共享上下文")}" type="button">${ICON_PIN}</button>`
+      : "";
+    const copyBtnHtml = msg.content.trim()
+      ? `<button class="group-pin-icon-btn" data-copy-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("复制消息")}" aria-label="${tHtml("复制消息")}" type="button">${ICON_COPY}</button>`
+      : "";
+    const pinHoverAction =
+      stopOneBtnHtml || replyBtnHtml || syncBtnHtml || pinBtnHtml || copyBtnHtml || deleteBtnHtml
+        ? `<div class="group-save-ctx-wrap ${isSyncing || isMsgInflight || isDeleteConfirming ? "is-active" : ""}">${stopOneBtnHtml}${replyBtnHtml}${copyBtnHtml}${syncBtnHtml}${pinBtnHtml}${deleteBtnHtml}</div>`
+        : "";
+
+    const authCard =
+      msg.status === "needs_auth"
         ? `
-          <div class="group-empty-chat">
-            <div class="group-empty-title">${tHtml("未找到匹配消息")}</div>
-            <div class="group-empty-desc">${tHtml("关键词「{0}」无命中结果。", escapeHtml(groupSearchQuery))}</div>
+          <div class="group-auth-card">
+            <span>${escapeHtml(msg.error ? t(msg.error) : t("检测到安全授权弹窗，请切到该账号确认后重试"))}</span>
+            <div class="group-error-ops">
+              <button class="mini-btn primary-text" data-retry-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("重试")}</button>
+              ${canSyncReply ? `<button class="mini-btn" data-sync-msg-id="${escapeHtml(msg.id)}" type="button" ${isSyncing ? "disabled" : ""}>${isSyncing ? t("同步中…") : t("同步回复")}</button>` : ""}
+              ${senderKey ? `<button class="mini-btn warn-btn" type="button" ${jumpAttrs}>${tHtml("前往该账号授权 →")}</button>` : ""}
+            </div>
           </div>
         `
-        : visibleGroupMessages
-            .map((msg: GroupChatMessage) => {
-            const showTimeDivider = shouldShowChatTimeDivider(prevGroupMsgMs, msg.createdAtMs);
-            prevGroupMsgMs = msg.createdAtMs;
-            const timeDividerHtml = showTimeDivider
-              ? `<div class="chat-time-divider"><span>${escapeHtml(formatChatDividerTime(msg.createdAtMs))}</span></div>`
-              : "";
-            if (msg.role === "user") {
-              const targetSummary =
-                !msg.content.includes("@") &&
-                msg.targets.length > 0 &&
-                msg.targets.length < activeGroup.members.length
-                  ? `<div class="group-msg-targets">@${msg.targets
-                      .map((t) => {
-                        const meta = resolveMemberMeta(state, t);
-                        const isDup =
-                          (groupAliasCounts.get(meta.alias.trim().toLowerCase()) ?? 0) > 1;
-                        return isDup
-                          ? `${meta.alias}(${memberProviderTag(t.providerId)})`
-                          : meta.alias;
-                      })
-                      .map(escapeHtml)
-                      .join(" · @")}</div>`
-                  : "";
-              return `
-                ${timeDividerHtml}
-                <div class="group-msg user" data-msg-id="${escapeHtml(msg.id)}">
-                  <div class="group-msg-user-col">
-                    <div class="group-bubble user">
-                      ${targetSummary}
-                      <div class="group-msg-text md-rendered">${renderMessageTextWithMentions(msg.content, memberAliases)}</div>
-                      <div class="group-save-ctx-wrap">
-                        <button class="group-pin-icon-btn" data-copy-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("复制消息")}" aria-label="${tHtml("复制消息")}" type="button">${ICON_COPY}</button>
-                        <button class="group-pin-icon-btn" data-pin-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("沉淀到共享上下文")}" aria-label="${tHtml("沉淀到共享上下文")}" type="button">${ICON_PIN}</button>
-                      </div>
-                    </div>
-                  </div>
-                  ${renderUserAvatarHtml()}
-                </div>
-              `;
-            }
-
-            const senderKey = msg.sender;
-            const meta = senderKey ? resolveMemberMeta(state, senderKey) : null;
-            const senderDisplayName = resolveGroupMessageSenderName(state, msg);
-            const jumpAttrs = senderKey
-              ? meta?.isExternal
-                ? `data-open-ext-agent-id="${escapeHtml(senderKey.uuid)}"`
-                : `data-jump-provider="${escapeHtml(senderKey.providerId)}" data-jump-uuid="${escapeHtml(senderKey.uuid)}"`
-              : "";
-            const statusPill =
-              msg.status === "queued"
-                ? `<span class="group-status-pill queued">${tHtml("候场中")}</span>`
-                : msg.status === "sending"
-                  ? `<span class="group-status-pill sending">${tHtml("思考中…")}</span>`
-                  : msg.status === "streaming"
-                    ? `<span class="group-status-pill streaming">${tHtml("输入中…")}</span>`
-                    : msg.status === "needs_auth"
-                      ? `<span class="group-status-pill warn">${tHtml("需重新登录")}</span>`
-                      : msg.status === "error"
-                        ? `<span class="group-status-pill err">${tHtml("发送受阻")}</span>`
-                        : "";
-            const stagePill = msg.stageLabel
-              ? `<span class="group-stage-pill">${escapeHtml(msg.stageLabel)}</span>`
-              : "";
-
-            const mediaItems = msg.media ?? [];
-            const mediaHtml =
-              mediaItems.length > 0
-                ? `<div class="group-msg-media">
-                    ${mediaItems
-                      .map((m) => {
-                        if (m.kind === "image") {
-                          return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(m.name || t("点击查看大图"))}"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("生成图片"))}" loading="lazy" /></a>`;
-                        }
-                        if (m.kind === "video") {
-                          return `<video class="group-media-video" src="${escapeHtml(m.url)}" controls preload="metadata"></video>`;
-                        }
-                        return `<a class="group-media-file" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.name || t("查看附件"))}</a>`;
-                      })
-                      .join("")}
-                  </div>`
-                : "";
-
-            const bodyContent =
-              msg.content.trim() || mediaHtml
-                ? `${msg.content.trim() ? `<div class="group-msg-text md-rendered">${renderMessageTextWithMentions(msg.content, memberAliases)}</div>` : ""}${mediaHtml}`
-                : msg.status === "queued"
-                  ? `<div class="group-msg-pending">${tHtml("正在协调成员次序，稍后接入发言…")}</div>`
-                  : msg.status === "sending"
-                    ? `<div class="group-msg-pending">${tHtml("已收到问题，正在组织思路…")}</div>`
-                    : msg.status === "streaming"
-                      ? `<div class="group-msg-pending">${tHtml("正在输入回复内容…")}</div>`
-                      : "";
-
-            const canSyncReply = Boolean(
-              senderKey &&
-                !meta?.isExternal &&
-                msg.status !== "queued" &&
-                msg.status !== "sending" &&
-                msg.status !== "streaming"
-            );
-            const isSyncing = syncingMsgIds.has(msg.id);
-            const syncBtnHtml = canSyncReply
-              ? `<button class="group-pin-icon-btn ${isSyncing ? "is-spinning" : ""}" data-sync-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("同步最新回复（不重发）")}" aria-label="${tHtml("同步最新回复")}" type="button" ${isSyncing ? "disabled" : ""}>${ICON_REFRESH}</button>`
-              : "";
-            const pinBtnHtml = msg.content.trim()
-              ? `<button class="group-pin-icon-btn" data-pin-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("沉淀到共享上下文")}" aria-label="${tHtml("沉淀到共享上下文")}" type="button">${ICON_PIN}</button>`
-              : "";
-            const copyBtnHtml = msg.content.trim()
-              ? `<button class="group-pin-icon-btn" data-copy-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("复制消息")}" aria-label="${tHtml("复制消息")}" type="button">${ICON_COPY}</button>`
-              : "";
-            const pinHoverAction =
-              syncBtnHtml || pinBtnHtml || copyBtnHtml
-                ? `<div class="group-save-ctx-wrap ${isSyncing ? "is-active" : ""}">${copyBtnHtml}${syncBtnHtml}${pinBtnHtml}</div>`
-                : "";
-
-            const authCard =
-              msg.status === "needs_auth"
-                ? `
-                  <div class="group-auth-card">
-                    <span>${escapeHtml(msg.error || t("检测到安全授权弹窗，请切到该账号确认后重试"))}</span>
-                    <div class="group-error-ops">
-                      <button class="mini-btn primary-text" data-retry-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("重试")}</button>
-                      ${canSyncReply ? `<button class="mini-btn" data-sync-msg-id="${escapeHtml(msg.id)}" type="button" ${isSyncing ? "disabled" : ""}>${isSyncing ? t("同步中…") : t("同步回复")}</button>` : ""}
-                      ${senderKey ? `<button class="mini-btn warn-btn" type="button" ${jumpAttrs}>${tHtml("前往该账号授权 →")}</button>` : ""}
-                    </div>
-                  </div>
-                `
-                : msg.status === "error" && msg.error
-                  ? `
-                    <div class="group-error-box">
-                      <span>${escapeHtml(msg.error)}</span>
-                      <div class="group-error-ops">
-                        <button class="mini-btn primary-text" data-retry-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("重试")}</button>
-                        ${canSyncReply ? `<button class="mini-btn" data-sync-msg-id="${escapeHtml(msg.id)}" type="button" ${isSyncing ? "disabled" : ""}>${isSyncing ? t("同步中…") : t("同步回复")}</button>` : ""}
-                        ${senderKey ? `<button class="mini-btn" type="button" ${jumpAttrs}>${meta?.isExternal ? t("检查配置") : t("前往查看")}</button>` : ""}
-                      </div>
-                    </div>
-                  `
-                  : "";
-
-            return `
-              ${timeDividerHtml}
-              <div class="group-msg assistant" data-msg-id="${escapeHtml(msg.id)}">
-                <button class="group-msg-avatar-btn" type="button" title="${meta?.isExternal ? t("点击编辑「{0}」配置", escapeHtml(senderDisplayName)) : t("点击切换到「{0}」原生会话页", escapeHtml(senderDisplayName))}" ${jumpAttrs}>
-                  ${renderMemberAvatarNode(state, meta?.acc, senderDisplayName, "", meta?.ext?.kind)}
-                </button>
-                <div class="group-msg-col">
-                  <div class="group-msg-head">
-                    <span class="group-msg-name">${escapeHtml(senderDisplayName)}</span>
-                    ${meta ? `<span class="group-provider-tag">${escapeHtml(meta.providerShort)}</span>` : ""}
-                    ${msg.autoRoutedChannel ? `<span class="group-auto-pill" title="${tHtml("由渠道按剩余额度自动选号")}">${tHtml("自动选号")}</span>` : ""}
-                    ${stagePill}
-                    ${statusPill}
-                  </div>
-                  <div class="group-bubble assistant ${msg.status === "needs_auth" ? "needs-auth" : msg.status === "error" ? "has-error" : ""}">
-                    ${bodyContent}
-                    ${authCard}
-                    ${pinHoverAction}
-                  </div>
-                </div>
+        : msg.status === "error" && msg.error
+          ? `
+            <div class="group-error-box">
+              <span>${escapeHtml(t(msg.error))}</span>
+              <div class="group-error-ops">
+                <button class="mini-btn primary-text" data-retry-msg-id="${escapeHtml(msg.id)}" type="button">${tHtml("重试")}</button>
+                ${canSyncReply ? `<button class="mini-btn" data-sync-msg-id="${escapeHtml(msg.id)}" type="button" ${isSyncing ? "disabled" : ""}>${isSyncing ? t("同步中…") : t("同步回复")}</button>` : ""}
+                ${senderKey ? `<button class="mini-btn" type="button" ${jumpAttrs}>${meta?.isExternal ? t("检查配置") : t("前往查看")}</button>` : ""}
               </div>
-            `;
-          })
-          .join("");
+            </div>
+          `
+          : "";
 
-  const isMobile = isMobilePlatform(state.platform);
+    return `
+      ${timeDividerHtml}
+      <div class="group-msg assistant ${compactCompare ? "compare-card" : ""}" data-msg-id="${escapeHtml(msg.id)}">
+        <button class="group-msg-avatar-btn" type="button" title="${meta?.isExternal ? t("点击编辑「{0}」配置", escapeHtml(senderDisplayName)) : t("点击切换到「{0}」原生会话页", escapeHtml(senderDisplayName))}" ${jumpAttrs}>
+          ${renderMemberAvatarNode(state, meta?.acc, senderDisplayName, "", meta?.ext?.kind)}
+        </button>
+        <div class="group-msg-col">
+          <div class="group-msg-head">
+            <span class="group-msg-name">${escapeHtml(senderDisplayName)}</span>
+            ${meta ? `<span class="group-provider-tag">${escapeHtml(meta.providerShort)}</span>` : ""}
+            ${msg.autoRoutedChannel ? `<span class="group-auto-pill" title="${tHtml("由渠道按剩余额度自动选号")}">${tHtml("自动选号")}</span>` : ""}
+            ${stagePill}
+            ${statusPill}
+          </div>
+          <div class="group-bubble assistant ${msg.status === "needs_auth" ? "needs-auth" : msg.status === "error" ? "has-error" : ""}">
+            ${bodyContent}
+            ${authCard}
+            ${pinHoverAction}
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  let prevGroupMsgMs: number | null = null;
+  let msgsHtml = "";
+  if (activeGroup.messages.length === 0) {
+    msgsHtml = `
+      <div class="group-empty-chat">
+        <div class="group-empty-title">${tHtml("群聊已就绪")}</div>
+        <div class="group-empty-desc">${tHtml("可在下方切换「并行」「评审流」或「A2A 接力」协作模式；输入 @ 可模糊点名，网页成员将自动绑定独立专属会话。")}</div>
+      </div>
+    `;
+  } else if (visibleGroupMessages.length === 0) {
+    msgsHtml = `
+      <div class="group-empty-chat">
+        <div class="group-empty-title">${tHtml("未找到匹配消息")}</div>
+        <div class="group-empty-desc">${tHtml("关键词「{0}」无命中结果。", escapeHtml(groupSearchQuery))}</div>
+      </div>
+    `;
+  } else if (useCompareLayout) {
+    const blocks: string[] = [];
+    let i = 0;
+    while (i < visibleGroupMessages.length) {
+      const cur = visibleGroupMessages[i];
+      if (cur.role !== "assistant") {
+        blocks.push(renderGroupMessageItem(cur, false));
+        i += 1;
+        continue;
+      }
+      const run: GroupChatMessage[] = [];
+      while (i < visibleGroupMessages.length && visibleGroupMessages[i].role === "assistant") {
+        run.push(visibleGroupMessages[i]);
+        i += 1;
+      }
+      if (run.length >= 2) {
+        const showTimeDivider = shouldShowChatTimeDivider(prevGroupMsgMs, run[0].createdAtMs);
+        prevGroupMsgMs = run[run.length - 1].createdAtMs;
+        const divider = showTimeDivider
+          ? `<div class="chat-time-divider"><span>${escapeHtml(formatChatDividerTime(run[0].createdAtMs))}</span></div>`
+          : "";
+        const cols = Math.min(run.length, 3);
+        blocks.push(
+          `${divider}<div class="group-compare-grid cols-${cols}">${run
+            .map((m) => renderGroupMessageItem(m, true))
+            .join("")}</div>`
+        );
+      } else {
+        blocks.push(renderGroupMessageItem(run[0], false));
+      }
+    }
+    msgsHtml = blocks.join("");
+  } else {
+    msgsHtml = visibleGroupMessages.map((msg) => renderGroupMessageItem(msg, false)).join("");
+  }
   const selectedTargetLabel =
     selectedTargets.length === 0 && selectedAutoChannels.length === 0
       ? t("全体成员")
@@ -8776,6 +8995,8 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
         </div>
       </div>
       <div class="group-header-actions wx-group-hdr-ops">
+        <button id="group-layout-toggle-btn" class="wx-hdr-btn ${groupLayoutMode === "compare" ? "active" : ""}" type="button" title="${tHtml("切换列表 / 并排对比视图")}">${groupLayoutMode === "compare" ? ICON_COLUMNS : ICON_LIST_VIEW}<span>${groupLayoutMode === "compare" ? tHtml("并排对比") : tHtml("列表视图")}</span></button>
+        ${hasGroupTopics ? `<div class="direct-topics-wrap"><button id="group-topics-toggle-btn" class="wx-hdr-btn ${groupTopicsOpen ? "active" : ""}" type="button" title="${tHtml("历史话题")}">${ICON_HISTORY}<span>${tHtml("话题({0})", groupArchivedTopics.length)}</span></button>${groupTopicsPopoverHtml}</div>` : ""}
         <button id="group-search-toggle-btn" class="wx-hdr-btn icon-only ${groupSearchOpen ? "active" : ""}" type="button" title="${tHtml("搜索群聊消息")}">${ICON_SEARCH}</button>
         <button id="group-knowledge-btn" class="wx-hdr-btn ${knowledgeCount > 0 ? "active" : ""}" type="button" title="${tHtml("共享上下文与技能")}">${tHtml("知识库{0}", knowledgeCount > 0 ? ` (${knowledgeCount})` : "")}</button>
       </div>
@@ -8847,6 +9068,8 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                 `
                 : `
                   <button id="group-new-topic-btn" class="btn" type="button">${tHtml("新话题")}</button>
+                  ${hasGroupTopics ? `<div class="direct-topics-wrap"><button id="group-topics-toggle-btn" class="btn ${groupTopicsOpen ? "primary" : ""}" type="button">${ICON_HISTORY}<span>${tHtml("话题({0})", groupArchivedTopics.length)}</span></button>${groupTopicsPopoverHtml}</div>` : ""}
+                  ${canPinRound ? `<button id="group-compare-toggle-btn" class="btn knowledge-btn ${groupComparePickerOpen ? "active" : ""}" type="button">${ICON_JUDGE}<span>${tHtml("对比总结")}</span></button>` : ""}
                   ${canPinRound ? `<button id="group-pin-round-btn" class="btn knowledge-btn" type="button">${ICON_PIN}<span>${tHtml("沉淀结论")}</span></button>` : ""}
                   <button id="group-knowledge-btn" class="btn knowledge-btn" type="button">${tHtml("知识库{0}", knowledgeCount > 0 ? `<span class="count-badge">${knowledgeCount}</span>` : "")}</button>
                   <button id="group-edit-members-btn" class="btn" type="button">${tHtml("编辑成员")}</button>
@@ -8906,6 +9129,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                       <button id="group-new-topic-cancel-btn" class="btn" type="button">${tHtml("取消")}</button>
                     </div>`
                   : `<button id="group-new-topic-btn" class="wx-toolbar-chip" type="button" title="${tHtml("清空记录并让网页成员新开对话")}">${tHtml("新话题")}</button>
+                     ${canPinRound ? `<button id="group-compare-toggle-btn" class="wx-toolbar-chip ${groupComparePickerOpen ? "active" : ""}" type="button" title="${tHtml("指定 1 位 AI 成员对比并总结本轮回复")}">${ICON_JUDGE}<span>${tHtml("对比总结")}</span></button>` : ""}
                      ${canPinRound ? `<button id="group-pin-round-btn" class="wx-toolbar-chip" type="button" title="${tHtml("沉淀最近一轮结论至共享上下文")}">${ICON_PIN}<span>${tHtml("沉淀结论")}</span></button>` : ""}`
               }
             </div>
@@ -9000,17 +9224,67 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
         `
         }
         <div class="group-input-wrap">
+          ${
+            groupComparePickerOpen && canPinRound
+              ? `<div class="wx-target-popover group-compare-popover">
+                  <div class="wx-target-popover-head">
+                    <span>${tHtml("选择主持人 / 总结 AI：")}</span>
+                    <button id="group-compare-close-btn" class="wx-drawer-close" type="button">×</button>
+                  </div>
+                  <div class="group-target-chips">
+                    ${memberEntries
+                      .filter((m) => !m.loggedOut)
+                      .map(
+                        (m) =>
+                          `<button class="group-target-chip" data-compare-judge-provider="${escapeHtml(m.key.providerId)}" data-compare-judge-uuid="${escapeHtml(m.key.uuid)}" type="button">${escapeHtml(m.alias)} (${escapeHtml(memberProviderTag(m.key.providerId))})</button>`
+                      )
+                      .join("")}
+                  </div>
+                </div>`
+              : ""
+          }
+          ${
+            groupReplyTargets[activeGroup.id]
+              ? `<div class="group-reply-banner">
+                  <div class="group-reply-banner-text">
+                    <span class="group-reply-banner-who">${tHtml("回复 {0}：", escapeHtml(groupReplyTargets[activeGroup.id]!.senderName))}</span>
+                    <span class="group-reply-banner-snippet">${escapeHtml(groupReplyTargets[activeGroup.id]!.snippet)}</span>
+                  </div>
+                  <button id="group-reply-clear-btn" class="wx-drawer-close" type="button" title="${tHtml("取消引用")}">×</button>
+                </div>`
+              : ""
+          }
+          ${
+            (groupAttachedFiles[activeGroup.id] ?? []).length > 0
+              ? `<div class="direct-attach-row">
+                  ${(groupAttachedFiles[activeGroup.id] ?? [])
+                    .map(
+                      (f, idx) =>
+                        `<span class="direct-attach-chip">${f.previewDataUrl ? `<img class="direct-attach-thumb" src="${escapeHtml(f.previewDataUrl)}" alt="" />` : ""}<span class="direct-attach-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span><button class="direct-attach-rm" data-remove-group-attach-idx="${idx}" type="button" title="${tHtml("移除附件")}">×</button></span>`
+                    )
+                    .join("")}
+                </div>`
+              : ""
+          }
+          ${groupAttachError ? `<div class="group-attach-error">${escapeHtml(groupAttachError)}</div>` : ""}
           <div id="group-mention-menu" class="group-mention-menu" hidden></div>
           <div id="group-slash-menu" class="group-mention-menu slash-menu" hidden></div>
+          <input id="group-file-input" type="file" multiple hidden />
           <div class="group-input-row">
+            <button id="group-attach-btn" class="btn direct-attach-btn" type="button" title="${tHtml("添加附件（图片、代码或文本，最多 3 个）")}" ${groupSending ? "disabled" : ""}>${ICON_ATTACH}</button>
             <button id="group-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("Prompt 快捷指令模板（输入 / 呼出）")}">${ICON_TEMPLATE}</button>
             <textarea
               id="group-chat-input"
               class="group-chat-input"
               rows="${isMobilePlatform(state.platform) ? 1 : 2}"
-              maxlength="4000"
+              maxlength="20000"
               placeholder="${isMobilePlatform(state.platform) ? t("输入消息，@ 点名，/ 调出模板…") : t("输入消息，输入 @ 可点名成员，输入 / 可调出提示词模板（Enter 发送，Shift+Enter 换行）")}"
             >${escapeHtml(draftVal)}</textarea>
+            ${
+              hasInflightGroupReplies
+                ? `<button id="group-stop-btn" class="btn danger-outline group-stop-btn" type="button" title="${tHtml("停止全部")}">${ICON_STOP}<span>${tHtml("停止")}</span></button>`
+                : ""
+            }
             <button id="group-send-btn" class="btn primary group-send-btn" type="button" ${groupSending ? "disabled" : ""}>${groupSending ? t("发送中…") : t("发送")}</button>
           </div>
         </div>
@@ -9990,6 +10264,253 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     });
   });
 
+  document.querySelector("#group-layout-toggle-btn")?.addEventListener("click", () => {
+    groupLayoutMode = groupLayoutMode === "compare" ? "list" : "compare";
+    try {
+      localStorage.setItem(GROUP_LAYOUT_STORAGE_KEY, groupLayoutMode);
+    } catch {
+      // ignore storage errors
+    }
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("#group-topics-toggle-btn")?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    groupTopicsOpen = !groupTopicsOpen;
+    groupComparePickerOpen = false;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("#group-topics-close-btn")?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    groupTopicsOpen = false;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-switch-group-topic-id]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const gid = state.activeGroupId;
+      const tid = btn.dataset.switchGroupTopicId;
+      if (!gid || !tid) return;
+      groupTopicsOpen = false;
+      groupReplyTargets[gid] = null;
+      await callCommand("switch_group_chat_topic", { groupId: gid, topicId: tid });
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-delete-group-topic-id]").forEach((btn) => {
+    btn.addEventListener("click", async (ev) => {
+      ev.stopPropagation();
+      const gid = state.activeGroupId;
+      const tid = btn.dataset.deleteGroupTopicId;
+      if (!gid || !tid) return;
+      if (tid === "__current__") {
+        groupTopicsOpen = false;
+      }
+      await callCommand("delete_group_chat_topic", { groupId: gid, topicId: tid });
+    });
+  });
+
+  document.querySelector("#group-compare-toggle-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "none" || !state.activeGroupId) return;
+    groupComparePickerOpen = !groupComparePickerOpen;
+    groupTopicsOpen = false;
+    groupTargetPopoverOpen = false;
+    mobileGroupToolsOpen = false;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("#group-compare-close-btn")?.addEventListener("click", () => {
+    groupComparePickerOpen = false;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-compare-judge-provider]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const gid = state.activeGroupId;
+      const pid = btn.dataset.compareJudgeProvider;
+      const uuid = btn.dataset.compareJudgeUuid;
+      if (!gid || !pid || !uuid || groupSending) return;
+      const activeGroup = state.groupChats.find((g) => g.id === gid);
+      if (!activeGroup) return;
+      const round = getLatestRoundCompletedReplies(state, activeGroup);
+      if (!round || round.replies.length === 0) return;
+      groupComparePickerOpen = false;
+      const repliesBlock = round.replies
+        .map((r, i) => `### ${i + 1}. ${r.speaker}\n${r.text.trim().slice(0, 3500)}`)
+        .join("\n\n");
+      const comparePrompt = t(
+        "请作为本轮讨论的主持人，对比分析以下各位 AI 成员针对用户问题的回复：\n\n【用户问题】\n{0}\n\n{1}\n\n请按以下结构给出清晰结论：\n1. 核心共识（一致认可的观点）\n2. 主要分歧与各自优缺点\n3. 综合最佳推荐方案与下一步建议",
+        round.userText.trim().slice(0, 1200) || "-",
+        repliesBlock
+      ).slice(0, 19500);
+      groupSending = true;
+      forceChatScrollBottomKeys.add(`group:${gid}`);
+      render();
+      restoreScrollPosition();
+      try {
+        await callCommand("send_group_message", {
+          groupId: gid,
+          content: comparePrompt,
+          targetMembers: [{ providerId: pid, uuid }],
+          autoChannels: null,
+          attachments: null,
+        });
+      } finally {
+        groupSending = false;
+        render();
+        restoreScrollPosition();
+      }
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-reply-group-msg-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const gid = state.activeGroupId;
+      const mid = btn.dataset.replyGroupMsgId;
+      if (!gid || !mid) return;
+      const activeGroup = state.groupChats.find((g) => g.id === gid);
+      const msg = activeGroup?.messages.find((m) => m.id === mid);
+      if (!msg) return;
+      const senderName =
+        msg.role === "user"
+          ? t("我")
+          : resolveGroupMessageSenderName(state, msg);
+      const snippet = msg.content.replace(/\s+/g, " ").trim().slice(0, 160);
+      groupReplyTargets[gid] = {
+        msgId: msg.id,
+        senderName,
+        snippet,
+        senderKey: msg.sender ?? null,
+      };
+      rerenderPreservingScroll();
+      document.querySelector<HTMLTextAreaElement>("#group-chat-input")?.focus();
+    });
+  });
+
+  document.querySelector("#group-reply-clear-btn")?.addEventListener("click", () => {
+    const gid = state.activeGroupId;
+    if (!gid) return;
+    groupReplyTargets[gid] = null;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-delete-group-msg-id]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const gid = state.activeGroupId;
+      const mid = btn.dataset.deleteGroupMsgId;
+      if (!gid || !mid) return;
+      if (groupDeleteConfirmMsgId !== mid) {
+        groupDeleteConfirmMsgId = mid;
+        rerenderPreservingScroll();
+        return;
+      }
+      groupDeleteConfirmMsgId = null;
+      await callCommand("delete_group_message", { groupId: gid, msgId: mid });
+    });
+  });
+
+  document.querySelector("#group-stop-btn")?.addEventListener("click", async () => {
+    const gid = state.activeGroupId;
+    if (!gid) return;
+    await callCommand("cancel_group_message", { groupId: gid, msgId: null });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-stop-group-msg-id]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const gid = state.activeGroupId;
+      const mid = btn.dataset.stopGroupMsgId;
+      if (!gid || !mid) return;
+      await callCommand("cancel_group_message", { groupId: gid, msgId: mid });
+    });
+  });
+
+  const appendGroupFiles = async (files: FileList | File[] | null) => {
+    const gid = state.activeGroupId;
+    if (!gid || !files || files.length === 0) return;
+    groupAttachError = "";
+    const current = [...(groupAttachedFiles[gid] ?? [])];
+    const readAsDataUrl = (file: File): Promise<{ dataUrl: string; base64: string }> =>
+      new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = typeof reader.result === "string" ? reader.result : "";
+          const comma = dataUrl.indexOf(",");
+          resolve({
+            dataUrl,
+            base64: comma >= 0 ? dataUrl.slice(comma + 1) : "",
+          });
+        };
+        reader.onerror = () => reject(reader.error ?? new Error("read_failed"));
+        reader.readAsDataURL(file);
+      });
+    for (const file of Array.from(files)) {
+      if (current.length >= 3) {
+        groupAttachError = t("单次最多附加 3 个文件");
+        break;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        groupAttachError = t("文件「{0}」超过 {1} 限制", file.name, "8MB");
+        continue;
+      }
+      const mime = (file.type || "application/octet-stream").trim();
+      const isImg = mime.startsWith("image/");
+      try {
+        if (!isImg && file.size <= 60 * 1024) {
+          const text = await file.text();
+          if (!text.includes("\u0000")) {
+            current.push({
+              name: file.name,
+              mimeType: mime,
+              size: file.size,
+              isBinary: false,
+              textContent: text,
+            });
+            continue;
+          }
+        }
+        const { dataUrl, base64 } = await readAsDataUrl(file);
+        current.push({
+          name: file.name || (isImg ? `image-${Date.now()}.png` : `file-${Date.now()}.bin`),
+          mimeType: mime,
+          size: file.size,
+          isBinary: true,
+          dataBase64: base64,
+          previewDataUrl: isImg && file.size <= 4 * 1024 * 1024 ? dataUrl : undefined,
+        });
+      } catch {
+        groupAttachError = t("读取文件「{0}」失败", file.name);
+      }
+    }
+    groupAttachedFiles[gid] = current;
+    rerenderPreservingScroll();
+  };
+
+  document.querySelector("#group-attach-btn")?.addEventListener("click", () => {
+    document.querySelector<HTMLInputElement>("#group-file-input")?.click();
+  });
+
+  document.querySelector<HTMLInputElement>("#group-file-input")?.addEventListener("change", (ev) => {
+    const input = ev.currentTarget as HTMLInputElement;
+    void appendGroupFiles(input.files);
+    input.value = "";
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-remove-group-attach-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const gid = state.activeGroupId;
+      const idx = Number(btn.dataset.removeGroupAttachIdx ?? "-1");
+      if (!gid) return;
+      const arr = [...(groupAttachedFiles[gid] ?? [])];
+      if (idx >= 0 && idx < arr.length) {
+        arr.splice(idx, 1);
+        groupAttachedFiles[gid] = arr;
+        groupAttachError = "";
+        rerenderPreservingScroll();
+      }
+    });
+  });
+
   document.querySelectorAll<HTMLButtonElement>(".md-copy-code-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const codeEl = btn.closest(".md-code-block")?.querySelector("code");
@@ -10187,8 +10708,34 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
   const submitGroupMessage = async () => {
     const gid = state.activeGroupId;
     if (!gid || groupSending) return;
-    const raw = (groupDrafts[gid] ?? "").trim();
-    if (!raw) return;
+    const rawDraft = (groupDrafts[gid] ?? "").trim();
+    const attached = [...(groupAttachedFiles[gid] ?? [])];
+    if (!rawDraft && attached.length === 0) return;
+
+    const replyTarget = groupReplyTargets[gid] ?? null;
+    const quotePrefix = replyTarget
+      ? `> [${replyTarget.senderName}]: ${replyTarget.snippet}\n\n`
+      : "";
+
+    const textParts: string[] = [];
+    if (quotePrefix || rawDraft) {
+      textParts.push(`${quotePrefix}${rawDraft}`);
+    }
+    const binaryPayloads: DirectUploadAttachment[] = [];
+    for (const f of attached) {
+      if (!f.isBinary && typeof f.textContent === "string") {
+        textParts.push(`[${f.name}]\n\`\`\`\n${f.textContent}\n\`\`\``);
+      } else if (f.isBinary && f.dataBase64) {
+        binaryPayloads.push({
+          name: f.name,
+          mimeType: f.mimeType,
+          dataBase64: f.dataBase64,
+          size: f.size,
+        });
+      }
+    }
+    const finalContent = textParts.join("\n\n").trim();
+
     const group = state.groupChats.find((g) => g.id === gid);
     const chosen = (groupTargets[gid] ?? []).filter((t) =>
       group?.members.some((m) => sameAccountKey(m, t))
@@ -10198,7 +10745,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       alias: resolveMemberMeta(state, m).alias,
       providerShort: memberProviderTag(m.providerId),
     }));
-    const inline = extractComposerAtMentions(raw, membersForMention);
+    const inline = extractComposerAtMentions(rawDraft, membersForMention);
     let chosenAutoChannels: string[] = [];
     if (!inline.isAll) {
       const explicitForConflict = inline.hasMention ? inline.targets : chosen;
@@ -10216,25 +10763,34 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       groupAutoChannels[gid] = chosenAutoChannels;
     }
     groupSending = true;
+    groupAttachError = "";
+    groupComparePickerOpen = false;
+    groupTopicsOpen = false;
+    groupDeleteConfirmMsgId = null;
     forceChatScrollBottomKeys.add(`group:${gid}`);
     groupDrafts[gid] = "";
+    groupAttachedFiles[gid] = [];
+    groupReplyTargets[gid] = null;
     render();
     restoreScrollPosition();
     let ok = false;
     try {
       ok = await callCommand("send_group_message", {
         groupId: gid,
-        content: raw,
+        content: finalContent,
         targetMembers: chosen.length > 0 ? chosen : null,
         autoChannels: chosenAutoChannels.length > 0 ? chosenAutoChannels : null,
+        attachments: binaryPayloads.length > 0 ? binaryPayloads : null,
       });
       if (ok) {
         forceChatScrollBottomKeys.add(`group:${gid}`);
       }
     } finally {
       groupSending = false;
-      if (!ok && !groupDrafts[gid]) {
-        groupDrafts[gid] = raw;
+      if (!ok) {
+        if (!groupDrafts[gid]) groupDrafts[gid] = rawDraft;
+        if ((groupAttachedFiles[gid] ?? []).length === 0) groupAttachedFiles[gid] = attached;
+        if (!groupReplyTargets[gid]) groupReplyTargets[gid] = replyTarget;
       }
       render();
       restoreScrollPosition();
@@ -10677,6 +11233,33 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       if (ev.key === "Enter" && !ev.isComposing && (!ev.shiftKey || ev.metaKey || ev.ctrlKey)) {
         ev.preventDefault();
         void submitGroupMessage();
+      }
+    });
+    groupInputEl.addEventListener("paste", (ev) => {
+      const items = ev.clipboardData?.items;
+      if (!items) return;
+      const pastedFiles: File[] = [];
+      for (const item of Array.from(items)) {
+        if (item.kind === "file") {
+          const f = item.getAsFile();
+          if (f) pastedFiles.push(f);
+        }
+      }
+      if (pastedFiles.length > 0) {
+        ev.preventDefault();
+        void appendGroupFiles(pastedFiles);
+      }
+    });
+    groupInputEl.addEventListener("dragover", (ev) => {
+      if (ev.dataTransfer?.types.includes("Files")) {
+        ev.preventDefault();
+      }
+    });
+    groupInputEl.addEventListener("drop", (ev) => {
+      const dropped = ev.dataTransfer?.files;
+      if (dropped && dropped.length > 0) {
+        ev.preventDefault();
+        void appendGroupFiles(dropped);
       }
     });
   }
@@ -13440,6 +14023,41 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     });
   });
 
+  document.querySelectorAll<HTMLButtonElement>("[data-select-team-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (modal.kind !== "group" || modal.saving) return;
+      const presetId = btn.dataset.selectTeamPreset ?? "";
+      modal.teamPresetId = presetId || undefined;
+      if (presetId && !modal.nameDraft.trim()) {
+        const preset = GROUP_TEAM_PRESETS.find((p) => p.id === presetId);
+        if (preset) {
+          modal.nameDraft = t(preset.name);
+        }
+      }
+      render();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-apply-role-team-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (modal.kind !== "group-knowledge" || modal.saving) return;
+      const kModal = modal;
+      const presetId = btn.dataset.applyRoleTeamPreset ?? "";
+      const preset = GROUP_TEAM_PRESETS.find((p) => p.id === presetId);
+      if (!preset) return;
+      const latestGroup = state.groupChats.find((g) => g.id === kModal.group.id) ?? kModal.group;
+      kModal.rolesDraft = latestGroup.members.map((member, idx) => {
+        const existing = kModal.rolesDraft.find((r) => sameAccountKey(r.member, member));
+        return {
+          member,
+          role: t(preset.roles[idx % preset.roles.length]),
+          cueAgentUid: existing?.cueAgentUid ?? null,
+        };
+      });
+      render();
+    });
+  });
+
   const commitKnowledgeSkillDraft = (
     kModal: Extract<ModalMode, { kind: "group-knowledge" }>
   ): boolean => {
@@ -14096,6 +14714,44 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
             name: currentModal.nameDraft.trim(),
             members: currentModal.selectedMembers,
           });
+          if (saved && currentModal.teamPresetId && snapshot?.activeGroupId) {
+            const preset = GROUP_TEAM_PRESETS.find((p) => p.id === currentModal.teamPresetId);
+            if (preset) {
+              const newGroupId = snapshot.activeGroupId;
+              const memberRoles: GroupMemberRole[] = currentModal.selectedMembers.map((member, idx) => ({
+                member,
+                role: t(preset.roles[idx % preset.roles.length]),
+                cueAgentUid: null,
+              }));
+              const sharedSkills: GroupSharedSkill[] = [];
+              if (
+                preset.skillPresetIndex !== undefined &&
+                GROUP_SKILL_PRESETS[preset.skillPresetIndex]
+              ) {
+                const sp = GROUP_SKILL_PRESETS[preset.skillPresetIndex];
+                sharedSkills.push({
+                  id: `skill_${Date.now()}_preset`,
+                  name: t(sp.name),
+                  description: t(sp.description),
+                  content: t(sp.content),
+                  enabled: true,
+                });
+              }
+              await callCommand("update_group_knowledge", {
+                groupId: newGroupId,
+                sharedContext: "",
+                sharedSkills,
+                memberRoles,
+              });
+              if (preset.workflowMode !== "parallel") {
+                await callCommand("update_group_workflow", {
+                  groupId: newGroupId,
+                  workflowMode: preset.workflowMode,
+                  maxRelayHops: 2,
+                });
+              }
+            }
+          }
         }
       } finally {
         currentModal.saving = false;

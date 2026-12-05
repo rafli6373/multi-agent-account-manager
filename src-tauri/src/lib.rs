@@ -1409,13 +1409,49 @@ async fn send_group_message(
   content: String,
   target_members: Option<Vec<AccountKey>>,
   auto_channels: Option<Vec<String>>,
+  attachments: Option<Vec<crate::protocol_client::DirectUploadAttachment>>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
     return Err("仅账号管理页可以发送群聊消息".to_string());
   }
   mgr
-    .send_group_message(&app, group_id, content, target_members, auto_channels)
+    .send_group_message(
+      &app,
+      group_id,
+      content,
+      target_members,
+      auto_channels,
+      attachments,
+    )
     .await
+}
+
+#[tauri::command]
+async fn cancel_group_message(
+  app: AppHandle,
+  mgr: State<'_, Arc<SessionManager>>,
+  webview: tauri::Webview,
+  group_id: String,
+  msg_id: Option<String>,
+) -> Result<ManagerSnapshot, String> {
+  if webview.label() != "manager" {
+    return Err("仅账号管理页可以停止群聊回复".to_string());
+  }
+  mgr.cancel_group_message(&app, group_id, msg_id).await
+}
+
+#[tauri::command]
+async fn delete_group_message(
+  app: AppHandle,
+  mgr: State<'_, Arc<SessionManager>>,
+  webview: tauri::Webview,
+  group_id: String,
+  msg_id: String,
+) -> Result<ManagerSnapshot, String> {
+  if webview.label() != "manager" {
+    return Err("仅账号管理页可以删除群聊消息".to_string());
+  }
+  mgr.delete_group_message(&app, group_id, msg_id).await
 }
 
 #[tauri::command]
@@ -1469,6 +1505,34 @@ async fn start_group_new_topic(
     return Err("仅账号管理页可以开启新话题".to_string());
   }
   mgr.start_group_new_topic(group_id, keep_shared_context).await
+}
+
+#[tauri::command]
+async fn switch_group_chat_topic(
+  app: AppHandle,
+  mgr: State<'_, Arc<SessionManager>>,
+  webview: tauri::Webview,
+  group_id: String,
+  topic_id: String,
+) -> Result<ManagerSnapshot, String> {
+  if webview.label() != "manager" {
+    return Err("仅账号管理页可以切换群聊话题".to_string());
+  }
+  mgr.switch_group_chat_topic(&app, group_id, topic_id).await
+}
+
+#[tauri::command]
+async fn delete_group_chat_topic(
+  app: AppHandle,
+  mgr: State<'_, Arc<SessionManager>>,
+  webview: tauri::Webview,
+  group_id: String,
+  topic_id: String,
+) -> Result<ManagerSnapshot, String> {
+  if webview.label() != "manager" {
+    return Err("仅账号管理页可以删除群聊话题".to_string());
+  }
+  mgr.delete_group_chat_topic(&app, group_id, topic_id).await
 }
 
 #[tauri::command]
@@ -1994,10 +2058,14 @@ pub fn run() {
       update_group_chat,
       delete_group_chat,
       send_group_message,
+      cancel_group_message,
+      delete_group_message,
       retry_group_message,
       sync_group_message_reply,
       clear_group_messages,
       start_group_new_topic,
+      switch_group_chat_topic,
+      delete_group_chat_topic,
       update_group_knowledge,
       append_group_shared_context,
       upsert_external_agent,

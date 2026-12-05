@@ -542,6 +542,12 @@ pub struct GroupChatRecord {
   pub max_relay_hops: u8,
   #[serde(default)]
   pub thread_bindings: Vec<GroupThreadBinding>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub active_topic_id: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub active_topic_title: Option<String>,
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub archived_topics: Vec<DirectChatTopic>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1717,6 +1723,48 @@ fn migrate_from_value(root: Value) -> Result<(AccountsStoreFile, bool), String> 
         }
       }
 
+      let active_topic_id = item_obj
+        .get("activeTopicId")
+        .or_else(|| item_obj.get("active_topic_id"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string);
+      let active_topic_title = item_obj
+        .get("activeTopicTitle")
+        .or_else(|| item_obj.get("active_topic_title"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string);
+      let mut archived_topics = item_obj
+        .get("archivedTopics")
+        .or_else(|| item_obj.get("archived_topics"))
+        .and_then(|v| serde_json::from_value::<Vec<DirectChatTopic>>(v.clone()).ok())
+        .unwrap_or_default();
+      for topic in &mut archived_topics {
+        for msg in &mut topic.messages {
+          if matches!(
+            msg.status,
+            GroupReplyStatus::Queued | GroupReplyStatus::Sending | GroupReplyStatus::Streaming
+          ) {
+            dirty = true;
+            if msg.content.trim().is_empty() {
+              msg
+                .error
+                .get_or_insert_with(|| "上次应用退出时未完成生成".to_string());
+              msg.status = GroupReplyStatus::Error;
+            } else {
+              msg.status = GroupReplyStatus::Done;
+            }
+          }
+        }
+      }
+      if archived_topics.len() > 30 {
+        archived_topics.truncate(30);
+        dirty = true;
+      }
+
       group_chats.push(GroupChatRecord {
         id,
         name,
@@ -1729,6 +1777,9 @@ fn migrate_from_value(root: Value) -> Result<(AccountsStoreFile, bool), String> 
         workflow_mode,
         max_relay_hops,
         thread_bindings,
+        active_topic_id,
+        active_topic_title,
+        archived_topics,
       });
     }
   }
