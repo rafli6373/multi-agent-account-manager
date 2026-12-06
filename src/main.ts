@@ -17,6 +17,7 @@ import type {
   ExportSyncBundleResponse,
   GroupChatMessage,
   GroupChatRecord,
+  GroupChatStyle,
   GroupMemberRole,
   GroupSharedSkill,
   GroupWorkflowMode,
@@ -201,6 +202,11 @@ type ModalMode =
       nameDraft: string;
       selectedMembers: AccountKey[];
       teamPresetId?: string;
+      avatarDraft?: string | null;
+      avatarDirty?: boolean;
+      wallpaperDraft?: string | null;
+      wallpaperDimDraft?: number;
+      wallpaperDirty?: boolean;
       error?: string;
       saving?: boolean;
     }
@@ -1549,6 +1555,199 @@ let groupLayoutMode: "list" | "compare" = (() => {
     return "list";
   }
 })();
+const GROUP_CHAT_STYLE_KEY = "maam_group_chat_style";
+const GROUP_CHAT_STYLES: ReadonlyArray<{ id: GroupChatStyle; label: string }> = [
+  { id: "default", label: "默认" },
+  { id: "whatsapp", label: "WhatsApp" },
+  { id: "telegram", label: "Telegram" },
+  { id: "line", label: "LINE" },
+  { id: "bbm", label: "BBM" },
+];
+let groupChatStyle: GroupChatStyle = (() => {
+  try {
+    const raw = localStorage.getItem(GROUP_CHAT_STYLE_KEY);
+    if (
+      raw === "default" ||
+      raw === "whatsapp" ||
+      raw === "telegram" ||
+      raw === "line" ||
+      raw === "bbm"
+    ) {
+      return raw;
+    }
+  } catch {
+    // ignore
+  }
+  return "default";
+})();
+function setGroupChatStyle(next: GroupChatStyle): void {
+  groupChatStyle = next;
+  try {
+    localStorage.setItem(GROUP_CHAT_STYLE_KEY, next);
+  } catch {
+    // ignore
+  }
+}
+
+type GroupWallpaperConfig = {
+  dataUrl: string;
+  dim: number;
+};
+const GROUP_WALLPAPER_GLOBAL_KEY = "maam_group_wallpaper_global";
+const GROUP_WALLPAPER_MAP_KEY = "maam_group_wallpapers";
+function parseWallpaperConfig(raw: unknown): GroupWallpaperConfig | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const dataUrl = typeof obj.dataUrl === "string" ? obj.dataUrl.trim() : "";
+  if (!dataUrl.startsWith("data:image/")) return null;
+  const dimNum = Number(obj.dim);
+  const dim = Number.isFinite(dimNum) ? Math.max(0, Math.min(70, Math.round(dimNum))) : 20;
+  return { dataUrl, dim };
+}
+let globalGroupWallpaper: GroupWallpaperConfig | null = (() => {
+  try {
+    const raw = localStorage.getItem(GROUP_WALLPAPER_GLOBAL_KEY);
+    return raw ? parseWallpaperConfig(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+})();
+let perGroupWallpapers: Record<string, GroupWallpaperConfig> = (() => {
+  try {
+    const raw = localStorage.getItem(GROUP_WALLPAPER_MAP_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const out: Record<string, GroupWallpaperConfig> = {};
+    if (parsed && typeof parsed === "object") {
+      for (const [k, v] of Object.entries(parsed)) {
+        const cfg = parseWallpaperConfig(v);
+        if (cfg) out[k] = cfg;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+})();
+function saveGlobalGroupWallpaper(cfg: GroupWallpaperConfig | null): boolean {
+  try {
+    if (!cfg) {
+      localStorage.removeItem(GROUP_WALLPAPER_GLOBAL_KEY);
+      globalGroupWallpaper = null;
+      return true;
+    }
+    localStorage.setItem(GROUP_WALLPAPER_GLOBAL_KEY, JSON.stringify(cfg));
+    globalGroupWallpaper = cfg;
+    return true;
+  } catch {
+    return false;
+  }
+}
+function savePerGroupWallpaper(groupId: string, cfg: GroupWallpaperConfig | null): boolean {
+  const next: Record<string, GroupWallpaperConfig> = { ...perGroupWallpapers };
+  if (cfg) {
+    next[groupId] = cfg;
+  } else {
+    delete next[groupId];
+  }
+  try {
+    localStorage.setItem(GROUP_WALLPAPER_MAP_KEY, JSON.stringify(next));
+    perGroupWallpapers = next;
+    return true;
+  } catch {
+    return false;
+  }
+}
+function resolveEffectiveGroupWallpaper(
+  groupId: string
+): (GroupWallpaperConfig & { isGroupSpecific: boolean }) | null {
+  const specific = perGroupWallpapers[groupId];
+  if (specific) return { ...specific, isGroupSpecific: true };
+  if (globalGroupWallpaper) return { ...globalGroupWallpaper, isGroupSpecific: false };
+  return null;
+}
+
+const groupMobileFilterMember: Record<string, string | null> = {};
+
+function resolveGroupMemberColorIdx(
+  group: GroupChatRecord,
+  key: AccountKey | null | undefined
+): number {
+  if (!key) return 0;
+  const idx = group.members.findIndex((m) => sameAccountKey(m, key));
+  if (idx >= 0) return idx % 8;
+  let hash = 0;
+  const s = `${key.providerId}:${key.uuid}`;
+  for (let i = 0; i < s.length; i += 1) {
+    hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+  }
+  return hash % 8;
+}
+
+function resolveGroupMemberRole(
+  group: GroupChatRecord,
+  key: AccountKey | null | undefined
+): string {
+  if (!key) return "";
+  const found = (group.memberRoles ?? []).find((r) => sameAccountKey(r.member, key));
+  return found?.role?.trim() ?? "";
+}
+
+function formatClockHm(tsMs: number): string {
+  if (!tsMs) return "";
+  const d = new Date(tsMs);
+  if (Number.isNaN(d.getTime())) return "";
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function compressImageFileToDataUrl(
+  file: File,
+  opts: { maxWidth: number; maxHeight: number; squareCrop?: boolean; quality: number }
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error(t("读取图片失败")));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error(t("图片格式不受支持")));
+      img.onload = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error(t("无法处理图片")));
+            return;
+          }
+          if (opts.squareCrop) {
+            const side = Math.min(img.naturalWidth, img.naturalHeight);
+            const sx = Math.floor((img.naturalWidth - side) / 2);
+            const sy = Math.floor((img.naturalHeight - side) / 2);
+            const target = Math.min(opts.maxWidth, Math.max(64, side));
+            canvas.width = target;
+            canvas.height = target;
+            ctx.drawImage(img, sx, sy, side, side, 0, 0, target, target);
+          } else {
+            const scale = Math.min(
+              1,
+              opts.maxWidth / Math.max(1, img.naturalWidth),
+              opts.maxHeight / Math.max(1, img.naturalHeight)
+            );
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          }
+          resolve(canvas.toDataURL("image/jpeg", opts.quality));
+        } catch (err) {
+          reject(err instanceof Error ? err : new Error(t("图片压缩失败")));
+        }
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
+}
 let newTopicConfirmGroupId: string | null = null;
 type ChatScrollState = {
   scrollTop: number;
@@ -2036,6 +2235,9 @@ function renderGroupAvatarGrid(
   group: GroupChatRecord,
   sizeClass = ""
 ): string {
+  if (group.avatarDataUrl && group.avatarDataUrl.startsWith("data:image/")) {
+    return `<div class="wx-group-photo-avatar ${sizeClass}"><img src="${escapeHtml(group.avatarDataUrl)}" alt="" /></div>`;
+  }
   const members = group.members.slice(0, 4);
   if (members.length === 0) {
     return `<div class="wx-group-grid-empty ${sizeClass}">${tHtml("群")}</div>`;
@@ -4734,6 +4936,55 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
               <option value="id" lang="id" ${getLanguage() === "id" ? "selected" : ""}>Bahasa Indonesia</option>
             </select>
           </label>
+          <div class="notify-sound-panel chat-appearance-panel">
+            <div class="notify-sound-row">
+              <span class="notify-sound-label">${tHtml("主题外观")}</span>
+              <div class="notify-sound-presets">
+                ${(
+                  [
+                    { id: "system", label: "跟随系统" },
+                    { id: "light", label: "浅色" },
+                    { id: "dark", label: "深色" },
+                  ] as const
+                )
+                  .map(
+                    (opt) =>
+                      `<button class="notify-preset-btn${themeMode === opt.id ? " active" : ""}" type="button" data-app-theme-mode="${opt.id}" ${saving ? "disabled" : ""}>${tHtml(opt.label)}</button>`
+                  )
+                  .join("")}
+              </div>
+            </div>
+            <div class="notify-sound-row">
+              <span class="notify-sound-label">${tHtml("群聊界面风格")}</span>
+              <div class="notify-sound-presets">
+                ${GROUP_CHAT_STYLES.map(
+                  (st) =>
+                    `<button class="notify-preset-btn${groupChatStyle === st.id ? " active" : ""}" type="button" data-group-chat-style="${st.id}" ${saving ? "disabled" : ""}>${st.id === "default" ? tHtml(st.label) : escapeHtml(st.label)}</button>`
+                ).join("")}
+              </div>
+            </div>
+            <div class="notify-sound-row">
+              <span class="notify-sound-label">${tHtml("默认群聊壁纸")}</span>
+              <div class="notify-sound-controls chat-wp-controls">
+                ${globalGroupWallpaper ? `<img class="chat-wp-thumb" src="${escapeHtml(globalGroupWallpaper.dataUrl)}" alt="" />` : ""}
+                <input id="modal-global-wp-file" type="file" accept="image/*" hidden />
+                <button id="modal-global-wp-upload-btn" class="btn mini-test-btn" type="button" ${saving ? "disabled" : ""}>${globalGroupWallpaper ? tHtml("更换壁纸") : tHtml("上传壁纸")}</button>
+                ${globalGroupWallpaper ? `<button id="modal-global-wp-clear-btn" class="btn mini-test-btn danger-text" type="button" ${saving ? "disabled" : ""}>${tHtml("清除")}</button>` : ""}
+              </div>
+            </div>
+            ${
+              globalGroupWallpaper
+                ? `<div class="notify-sound-row">
+                    <span class="notify-sound-label">${tHtml("壁纸暗化")}</span>
+                    <div class="notify-sound-controls">
+                      <input id="modal-global-wp-dim" class="notify-volume-slider" type="range" min="0" max="70" step="5" value="${globalGroupWallpaper.dim}" ${saving ? "disabled" : ""} />
+                      <span id="modal-global-wp-dim-pct" class="notify-volume-pct">${globalGroupWallpaper.dim}%</span>
+                    </div>
+                  </div>`
+                : ""
+            }
+            <div class="modal-hint">${tHtml("浅色/深色主题由应用外观统一控制；所有聊天风格会自动适配当前明暗主题。群聊也可在编辑群资料时单独设置专属壁纸。")}</div>
+          </div>
           <div class="notify-sound-panel">
             <div class="notify-sound-row">
               <span class="notify-sound-label">${tHtml("字体与界面缩放")}</span>
@@ -5190,11 +5441,42 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       `
       : "";
 
+    const groupAvatarPreviewHtml = gModal.avatarDraft
+      ? `<div class="wx-group-photo-avatar modal-preview"><img src="${escapeHtml(gModal.avatarDraft)}" alt="" /></div>`
+      : gModal.group
+        ? renderGroupAvatarGrid(state, { ...gModal.group, avatarDataUrl: null }, "modal-preview")
+        : `<div class="wx-group-grid-empty modal-preview">${tHtml("群")}</div>`;
+
     return `
       <div class="${modalOverlayClass()}" role="dialog" aria-modal="true">
         <div class="modal-card group-modal-card">
           <div class="modal-title">${editing ? t("编辑「{0}」", escapeHtml(gModal.group!.name)) : t("创建群聊")}</div>
-          <input id="modal-group-name-input" class="modal-input" maxlength="32" placeholder="${tHtml("群聊名称（如：产品头脑风暴）")}" aria-label="${tHtml("群聊名称")}" value="${escapeHtml(gModal.nameDraft)}" ${saving ? "disabled" : ""} />
+          <div class="group-profile-editor-row">
+            <div class="group-profile-avatar-box">
+              ${groupAvatarPreviewHtml}
+              <input id="modal-group-avatar-file" type="file" accept="image/*" hidden />
+              <div class="group-profile-avatar-ops">
+                <button id="modal-group-avatar-btn" class="mini-btn primary-text" type="button" ${saving ? "disabled" : ""}>${gModal.avatarDraft ? tHtml("更换头像") : tHtml("上传群头像")}</button>
+                ${gModal.avatarDraft ? `<button id="modal-group-avatar-clear-btn" class="mini-btn danger-text" type="button" ${saving ? "disabled" : ""}>${tHtml("恢复默认")}</button>` : ""}
+              </div>
+            </div>
+            <input id="modal-group-name-input" class="modal-input" maxlength="32" placeholder="${tHtml("群聊名称（如：产品头脑风暴）")}" aria-label="${tHtml("群聊名称")}" value="${escapeHtml(gModal.nameDraft)}" ${saving ? "disabled" : ""} />
+          </div>
+          <div class="group-wp-modal-row">
+            <span class="group-wp-modal-label">${tHtml("本群专属壁纸（可选）")}</span>
+            <div class="group-wp-modal-ops">
+              ${gModal.wallpaperDraft ? `<img class="chat-wp-thumb" src="${escapeHtml(gModal.wallpaperDraft)}" alt="" />` : ""}
+              <input id="modal-group-wp-file" type="file" accept="image/*" hidden />
+              <button id="modal-group-wp-btn" class="mini-btn" type="button" ${saving ? "disabled" : ""}>${gModal.wallpaperDraft ? tHtml("更换壁纸") : tHtml("上传本群壁纸")}</button>
+              ${
+                gModal.wallpaperDraft
+                  ? `<input id="modal-group-wp-dim" class="notify-volume-slider compact-slider" type="range" min="0" max="70" step="5" value="${gModal.wallpaperDimDraft ?? 20}" ${saving ? "disabled" : ""} title="${tHtml("壁纸暗化")}" />
+                     <span id="modal-group-wp-dim-pct" class="group-wp-pct">${gModal.wallpaperDimDraft ?? 20}%</span>
+                     <button id="modal-group-wp-clear-btn" class="mini-btn danger-text" type="button" ${saving ? "disabled" : ""}>${tHtml("用全局默认")}</button>`
+                  : ""
+              }
+            </div>
+          </div>
           ${teamPresetsHtml}
           <div class="group-picker-head-row">
             <div class="modal-desc">${tHtml("选择参与群聊的网页账号或 API / CLI 成员")}</div>
@@ -8080,15 +8362,26 @@ async function openCreateGroupModal(state: ManagerSnapshot): Promise<void> {
     kind: "group",
     nameDraft: t("群聊 {0}", state.groupChats.length + 1),
     selectedMembers: [],
+    avatarDraft: null,
+    avatarDirty: false,
+    wallpaperDraft: null,
+    wallpaperDimDraft: 20,
+    wallpaperDirty: false,
   });
 }
 
 async function openEditGroupModal(group: GroupChatRecord): Promise<void> {
+  const existingWp = perGroupWallpapers[group.id] ?? null;
   await setModal({
     kind: "group",
     group,
     nameDraft: group.name,
     selectedMembers: group.members.map((m) => ({ providerId: m.providerId, uuid: m.uuid })),
+    avatarDraft: group.avatarDataUrl ?? null,
+    avatarDirty: false,
+    wallpaperDraft: existingWp?.dataUrl ?? null,
+    wallpaperDimDraft: existingWp?.dim ?? 20,
+    wallpaperDirty: false,
   });
 }
 
@@ -8658,22 +8951,64 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
   const canPinRound = Boolean(getLatestRoundCompletedReplies(state, activeGroup));
 
   const groupQ = groupSearchQuery.trim().toLowerCase();
-  const visibleGroupMessages = groupQ
+  const isMobile = isMobilePlatform(state.platform);
+  const memberKeyId = (k: AccountKey) => `${k.providerId}:${k.uuid}`;
+  const rawMobFilter = groupMobileFilterMember[activeGroup.id] ?? null;
+  const activeMobFilterKey =
+    isMobile &&
+    activeGroup.members.length >= 4 &&
+    rawMobFilter &&
+    activeGroup.members.some((m) => memberKeyId(m) === rawMobFilter)
+      ? rawMobFilter
+      : null;
+
+  const baseVisibleGroupMessages = groupQ
     ? activeGroup.messages.filter(
         (m) =>
           m.content.toLowerCase().includes(groupQ) ||
           (m.senderName ?? "").toLowerCase().includes(groupQ)
       )
     : activeGroup.messages;
+  const visibleGroupMessages = activeMobFilterKey
+    ? baseVisibleGroupMessages.filter(
+        (m) => m.role === "user" || (m.sender ? memberKeyId(m.sender) === activeMobFilterKey : false)
+      )
+    : baseVisibleGroupMessages;
 
-  const isMobile = isMobilePlatform(state.platform);
   const useCompareLayout = !isMobile && groupLayoutMode === "compare" && !groupQ;
-  const hasInflightGroupReplies = activeGroup.messages.some(
-    (m) => m.status === "queued" || m.status === "sending" || m.status === "streaming"
+  const inflightSenderNames = Array.from(
+    new Set(
+      activeGroup.messages
+        .filter(
+          (m) =>
+            m.role === "assistant" &&
+            (m.status === "queued" || m.status === "sending" || m.status === "streaming")
+        )
+        .map((m) => resolveGroupMessageSenderName(state, m))
+    )
   );
+  const hasInflightGroupReplies = inflightSenderNames.length > 0;
+  const groupHeaderSubtitle = hasInflightGroupReplies
+    ? t(
+        "{0} 位成员 · {1} 正在输入…",
+        activeGroup.members.length,
+        inflightSenderNames.slice(0, 2).join("、") + (inflightSenderNames.length > 2 ? "…" : "")
+      )
+    : activeGroup.activeTopicTitle?.trim()
+      ? t("{0} 位成员 · {1}", activeGroup.members.length, activeGroup.activeTopicTitle.trim())
+      : t("{0} 位成员", activeGroup.members.length);
+  const effectiveWallpaper = resolveEffectiveGroupWallpaper(activeGroup.id);
+  const effectiveWpScrim = effectiveWallpaper
+    ? Math.min(0.82, (effectiveWallpaper.dim + (effectiveTheme() === "dark" ? 15 : 0)) / 100)
+    : 0;
   const groupArchivedTopics = activeGroup.archivedTopics ?? [];
   const hasGroupTopics = groupArchivedTopics.length > 0;
   const activeGroupTopicTitle = activeGroup.activeTopicTitle?.trim() || t("当前对话");
+  const isLineStyle = groupChatStyle === "line";
+  const isBbmStyle = groupChatStyle === "bbm";
+  const isWaStyle = groupChatStyle === "whatsapp";
+  const isTgStyle = groupChatStyle === "telegram";
+  const inBubbleHeader = isWaStyle || isTgStyle || isBbmStyle;
   const groupTopicsPopoverHtml =
     groupTopicsOpen && (hasGroupTopics || activeGroup.messages.length > 0)
       ? `
@@ -8720,6 +9055,8 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
       ? `<button class="group-pin-icon-btn" data-reply-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("引用回复")}" aria-label="${tHtml("引用回复")}" type="button">${ICON_REPLY}</button>`
       : "";
 
+    const msgTime = formatClockHm(msg.createdAtMs);
+
     if (msg.role === "user") {
       const targetSummary =
         !msg.content.includes("@") &&
@@ -8751,19 +9088,36 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                 .join("")}
             </div>`
           : "";
+      const userMetaRightHtml =
+        isWaStyle || isTgStyle
+          ? `<span class="group-bubble-meta user-meta">${escapeHtml(msgTime)} <span class="group-read-ticks" aria-hidden="true">✓✓</span></span>`
+          : isBbmStyle
+            ? `<span class="group-bubble-meta user-meta">${escapeHtml(msgTime)}</span>`
+            : !isLineStyle && msgTime
+              ? `<span class="group-bubble-meta user-meta">${escapeHtml(msgTime)}</span>`
+              : "";
+      const userOutsideLeftHtml = isLineStyle
+        ? `<div class="group-line-outside-meta user-side"><span>${tHtml("已读 {0}", msg.targets.length || activeGroup.members.length)}</span>${msgTime ? `<span>${escapeHtml(msgTime)}</span>` : ""}</div>`
+        : isBbmStyle
+          ? `<span class="group-bbm-badge is-read" title="${tHtml("已送达并已读")}">R</span>`
+          : "";
       return `
         ${timeDividerHtml}
         <div class="group-msg user" data-msg-id="${escapeHtml(msg.id)}">
+          ${userOutsideLeftHtml}
           <div class="group-msg-user-col">
             <div class="group-bubble user">
               ${targetSummary}
               ${msg.content.trim() ? `<div class="group-msg-text md-rendered">${renderMessageTextWithMentions(msg.content, memberAliases)}</div>` : ""}
               ${userMediaHtml}
-              <div class="group-save-ctx-wrap ${isDeleteConfirming ? "is-active" : ""}">
-                ${replyBtnHtml}
-                ${msg.content.trim() ? `<button class="group-pin-icon-btn" data-copy-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("复制消息")}" aria-label="${tHtml("复制消息")}" type="button">${ICON_COPY}</button>` : ""}
-                ${msg.content.trim() ? `<button class="group-pin-icon-btn" data-pin-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("沉淀到共享上下文")}" aria-label="${tHtml("沉淀到共享上下文")}" type="button">${ICON_PIN}</button>` : ""}
-                ${deleteBtnHtml}
+              <div class="group-bubble-footer ${isDeleteConfirming ? "is-active" : ""}">
+                <div class="group-save-ctx-wrap ${isDeleteConfirming ? "is-active" : ""}">
+                  ${replyBtnHtml}
+                  ${msg.content.trim() ? `<button class="group-pin-icon-btn" data-copy-group-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("复制消息")}" aria-label="${tHtml("复制消息")}" type="button">${ICON_COPY}</button>` : ""}
+                  ${msg.content.trim() ? `<button class="group-pin-icon-btn" data-pin-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("沉淀到共享上下文")}" aria-label="${tHtml("沉淀到共享上下文")}" type="button">${ICON_PIN}</button>` : ""}
+                  ${deleteBtnHtml}
+                </div>
+                ${userMetaRightHtml}
               </div>
             </div>
           </div>
@@ -8775,6 +9129,8 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
     const senderKey = msg.sender;
     const meta = senderKey ? resolveMemberMeta(state, senderKey) : null;
     const senderDisplayName = resolveGroupMessageSenderName(state, msg);
+    const memberColorIdx = resolveGroupMemberColorIdx(activeGroup, senderKey);
+    const memberRoleText = resolveGroupMemberRole(activeGroup, senderKey);
     const jumpAttrs = senderKey
       ? meta?.isExternal
         ? `data-open-ext-agent-id="${escapeHtml(senderKey.uuid)}"`
@@ -8873,24 +9229,57 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
           `
           : "";
 
+    const roleTagHtml = memberRoleText
+      ? `<span class="group-role-tag">${escapeHtml(memberRoleText)}</span>`
+      : "";
+    const senderHeadHtml = `
+      <div class="group-msg-head ${inBubbleHeader ? "in-bubble" : ""}">
+        <span class="group-msg-name">${escapeHtml(senderDisplayName)}</span>
+        ${roleTagHtml}
+        ${meta ? `<span class="group-provider-tag">${escapeHtml(meta.providerShort)}</span>` : ""}
+        ${msg.autoRoutedChannel ? `<span class="group-auto-pill" title="${tHtml("由渠道按剩余额度自动选号")}">${tHtml("自动选号")}</span>` : ""}
+        ${stagePill}
+        ${statusPill}
+      </div>
+    `;
+    const bbmStatusBadge = isBbmStyle
+      ? msg.status === "done"
+        ? `<span class="group-bbm-badge is-read" title="${tHtml("已回复完成")}">R</span>`
+        : isMsgInflight
+          ? `<span class="group-bbm-badge is-delivered" title="${tHtml("正在处理中")}">D</span>`
+          : `<span class="group-bbm-badge is-warn" title="${tHtml("状态异常")}">!</span>`
+      : "";
+    const assistantMetaRightHtml = isBbmStyle
+      ? `<span class="group-bubble-meta">${escapeHtml(msgTime)} ${bbmStatusBadge}</span>`
+      : isTgStyle
+        ? `<span class="group-bubble-meta">${escapeHtml(msgTime)}${msg.status === "done" ? ` <span class="group-read-ticks" aria-hidden="true">✓</span>` : ""}</span>`
+        : !isLineStyle && msgTime
+          ? `<span class="group-bubble-meta">${escapeHtml(msgTime)}</span>`
+          : "";
+    const lineOutsideRightHtml = isLineStyle
+      ? `<div class="group-line-outside-meta ai-side">${isMsgInflight ? "…" : escapeHtml(msgTime)}</div>`
+      : "";
+    const assistantFooterHtml =
+      pinHoverAction || assistantMetaRightHtml
+        ? `<div class="group-bubble-footer ${isSyncing || isMsgInflight || isDeleteConfirming ? "is-active" : ""}">${pinHoverAction}${assistantMetaRightHtml}</div>`
+        : "";
+
     return `
       ${timeDividerHtml}
-      <div class="group-msg assistant ${compactCompare ? "compare-card" : ""}" data-msg-id="${escapeHtml(msg.id)}">
+      <div class="group-msg assistant ${compactCompare ? "compare-card" : ""}" data-msg-id="${escapeHtml(msg.id)}" data-member-color="${memberColorIdx}">
         <button class="group-msg-avatar-btn" type="button" title="${meta?.isExternal ? t("点击编辑「{0}」配置", escapeHtml(senderDisplayName)) : t("点击切换到「{0}」原生会话页", escapeHtml(senderDisplayName))}" ${jumpAttrs}>
           ${renderMemberAvatarNode(state, meta?.acc, senderDisplayName, "", meta?.ext?.kind)}
         </button>
         <div class="group-msg-col">
-          <div class="group-msg-head">
-            <span class="group-msg-name">${escapeHtml(senderDisplayName)}</span>
-            ${meta ? `<span class="group-provider-tag">${escapeHtml(meta.providerShort)}</span>` : ""}
-            ${msg.autoRoutedChannel ? `<span class="group-auto-pill" title="${tHtml("由渠道按剩余额度自动选号")}">${tHtml("自动选号")}</span>` : ""}
-            ${stagePill}
-            ${statusPill}
-          </div>
-          <div class="group-bubble assistant ${msg.status === "needs_auth" ? "needs-auth" : msg.status === "error" ? "has-error" : ""}">
-            ${bodyContent}
-            ${authCard}
-            ${pinHoverAction}
+          ${!inBubbleHeader ? senderHeadHtml : ""}
+          <div class="group-bubble-row">
+            <div class="group-bubble assistant ${msg.status === "needs_auth" ? "needs-auth" : msg.status === "error" ? "has-error" : ""}">
+              ${inBubbleHeader ? senderHeadHtml : ""}
+              ${bodyContent}
+              ${authCard}
+              ${assistantFooterHtml}
+            </div>
+            ${lineOutsideRightHtml}
           </div>
         </div>
       </div>
@@ -8990,8 +9379,11 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
       <div class="group-header-main" data-wx-drag="1">
         <div class="group-header-title-row" data-wx-drag="1">
           ${renderDesktopPaneToggleGroup()}
-          <h2 class="group-chat-title">${escapeHtml(activeGroup.name)}</h2>
-          <span class="wx-group-count-txt">(${activeGroup.members.length})</span>
+          <div class="group-header-avatar-slot">${renderGroupAvatarGrid(state, activeGroup, "header")}</div>
+          <div class="group-header-title-stack" data-wx-drag="1">
+            <h2 class="group-chat-title">${escapeHtml(activeGroup.name)}</h2>
+            <div class="group-header-sub ${hasInflightGroupReplies ? "is-typing" : ""}">${escapeHtml(groupHeaderSubtitle)}</div>
+          </div>
         </div>
       </div>
       <div class="group-header-actions wx-group-hdr-ops">
@@ -9008,8 +9400,11 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
       <div class="wx-mob-group-top-row">
         <div class="wx-mob-group-left">
           <button id="mobile-group-back-btn" class="ghost-icon-btn mobile-chat-back-btn" type="button" title="${tHtml("返回消息列表")}">←</button>
-          <h2 class="group-chat-title wx-mob-group-title">${escapeHtml(activeGroup.name)}</h2>
-          <span class="wx-group-count-txt">(${activeGroup.members.length})</span>
+          <div class="group-header-avatar-slot mobile">${renderGroupAvatarGrid(state, activeGroup, "header")}</div>
+          <div class="group-header-title-stack">
+            <h2 class="group-chat-title wx-mob-group-title">${escapeHtml(activeGroup.name)}</h2>
+            <div class="group-header-sub ${hasInflightGroupReplies ? "is-typing" : ""}">${escapeHtml(groupHeaderSubtitle)}</div>
+          </div>
         </div>
         <div class="wx-mob-group-right">
           <button id="group-search-toggle-btn" class="wx-hdr-btn icon-only ${groupSearchOpen ? "active" : ""}" type="button" title="${tHtml("搜索群聊消息")}">${ICON_SEARCH}</button>
@@ -9085,9 +9480,24 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
     </div>
   `;
 
+  const mobileMemberStripHtml =
+    isMobile && activeGroup.members.length >= 4
+      ? `<div class="group-mob-member-strip" role="tablist" aria-label="${tHtml("按成员筛选消息")}">
+          <button class="group-mob-member-chip ${!activeMobFilterKey ? "active" : ""}" data-group-mob-filter="" role="tab" aria-selected="${!activeMobFilterKey}" type="button">${tHtml("全部 ({0})", activeGroup.members.length)}</button>
+          ${memberEntries
+            .map((m, idx) => {
+              const kStr = memberKeyId(m.key);
+              const isSel = activeMobFilterKey === kStr;
+              return `<button class="group-mob-member-chip ${isSel ? "active" : ""}" data-group-mob-filter="${escapeHtml(kStr)}" data-member-color="${idx % 8}" role="tab" aria-selected="${isSel}" type="button"><span class="group-mob-chip-dot"></span><span>${escapeHtml(m.alias)}</span></button>`;
+            })
+            .join("")}
+        </div>`
+      : "";
+
   return `
-    <main class="group-chat-stage">
+    <main class="group-chat-stage ${effectiveWallpaper ? "has-wallpaper" : ""}" data-chat-style="${escapeHtml(groupChatStyle)}">
       ${isMobile ? mobileHeaderHtml : desktopHeaderHtml}
+      ${mobileMemberStripHtml}
       ${
         groupSearchOpen
           ? `<div class="chat-search-bar">
@@ -9097,7 +9507,15 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
             </div>`
           : ""
       }
-      <div class="group-messages" data-chat-scroll-key="group:${escapeHtml(activeGroup.id)}">${msgsHtml}</div>
+      <div class="group-messages-wrap">
+        ${
+          effectiveWallpaper
+            ? `<img class="group-wp-bg-img" src="${escapeHtml(effectiveWallpaper.dataUrl)}" alt="" aria-hidden="true" /><div class="group-wp-scrim" style="opacity:${effectiveWpScrim.toFixed(2)}" aria-hidden="true"></div>`
+            : ""
+        }
+        <div class="group-messages" data-chat-scroll-key="group:${escapeHtml(activeGroup.id)}">${msgsHtml}</div>
+        <button id="group-scroll-bottom-btn" class="group-scroll-bottom-btn" type="button" hidden title="${tHtml("回到底部")}" aria-label="${tHtml("回到底部")}">↓</button>
+      </div>
       <div class="group-composer ${!isMobile ? "wx-group-composer" : ""}">
         ${
           !isMobile
@@ -10273,6 +10691,31 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     }
     rerenderPreservingScroll();
   });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-group-mob-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const gid = state.activeGroupId;
+      if (!gid) return;
+      const val = btn.dataset.groupMobFilter ?? "";
+      groupMobileFilterMember[gid] = val || null;
+      rerenderPreservingScroll();
+    });
+  });
+
+  const groupMsgsEl = document.querySelector<HTMLElement>(".group-messages");
+  const groupScrollBottomBtn = document.querySelector<HTMLButtonElement>("#group-scroll-bottom-btn");
+  if (groupMsgsEl && groupScrollBottomBtn) {
+    const syncScrollBottomVisibility = () => {
+      const distFromBottom =
+        groupMsgsEl.scrollHeight - groupMsgsEl.scrollTop - groupMsgsEl.clientHeight;
+      groupScrollBottomBtn.hidden = distFromBottom < 140;
+    };
+    syncScrollBottomVisibility();
+    groupMsgsEl.addEventListener("scroll", syncScrollBottomVisibility, { passive: true });
+    groupScrollBottomBtn.addEventListener("click", () => {
+      groupMsgsEl.scrollTo({ top: groupMsgsEl.scrollHeight, behavior: "smooth" });
+    });
+  }
 
   document.querySelector("#group-topics-toggle-btn")?.addEventListener("click", (ev) => {
     ev.stopPropagation();
@@ -13706,6 +14149,88 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     }
   });
 
+  document.querySelectorAll<HTMLButtonElement>("[data-app-theme-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.appThemeMode;
+      if (mode !== "system" && mode !== "light" && mode !== "dark") return;
+      themeMode = mode;
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, themeMode);
+      } catch {
+        // ignore
+      }
+      applyTheme();
+      rerenderPreservingScroll();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-group-chat-style]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.groupChatStyle;
+      if (
+        next !== "default" &&
+        next !== "whatsapp" &&
+        next !== "telegram" &&
+        next !== "line" &&
+        next !== "bbm"
+      ) {
+        return;
+      }
+      setGroupChatStyle(next);
+      rerenderPreservingScroll();
+    });
+  });
+
+  document.querySelector("#modal-global-wp-upload-btn")?.addEventListener("click", () => {
+    document.querySelector<HTMLInputElement>("#modal-global-wp-file")?.click();
+  });
+
+  document.querySelector<HTMLInputElement>("#modal-global-wp-file")?.addEventListener("change", async (ev) => {
+    const input = ev.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file, {
+        maxWidth: 1280,
+        maxHeight: 1280,
+        quality: 0.76,
+      });
+      const ok = saveGlobalGroupWallpaper({
+        dataUrl,
+        dim: globalGroupWallpaper?.dim ?? 20,
+      });
+      if (!ok && modal.kind === "settings") {
+        modal.error = t("壁纸保存失败：本地存储空间不足，请换一张较小的图片");
+      } else if (modal.kind === "settings") {
+        modal.error = undefined;
+      }
+      rerenderPreservingScroll();
+    } catch (err) {
+      if (modal.kind === "settings") {
+        modal.error = err instanceof Error ? err.message : String(err);
+        rerenderPreservingScroll();
+      }
+    }
+  });
+
+  document.querySelector("#modal-global-wp-clear-btn")?.addEventListener("click", () => {
+    saveGlobalGroupWallpaper(null);
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector<HTMLInputElement>("#modal-global-wp-dim")?.addEventListener("input", (ev) => {
+    if (!globalGroupWallpaper) return;
+    const val = Math.max(0, Math.min(70, Number((ev.currentTarget as HTMLInputElement).value) || 0));
+    saveGlobalGroupWallpaper({ dataUrl: globalGroupWallpaper.dataUrl, dim: val });
+    const pctEl = document.querySelector("#modal-global-wp-dim-pct");
+    if (pctEl) pctEl.textContent = `${val}%`;
+    const scrimEl = document.querySelector<HTMLElement>(".group-wp-scrim");
+    if (scrimEl) {
+      scrimEl.style.opacity = Math.min(0.82, (val + (effectiveTheme() === "dark" ? 15 : 0)) / 100).toFixed(2);
+    }
+  });
+
   document.querySelector<HTMLInputElement>("#modal-tray-checkbox")?.addEventListener("change", (ev) => {
     if (modal.kind === "settings") {
       modal.minimizeToTray = (ev.currentTarget as HTMLInputElement).checked;
@@ -14021,6 +14546,83 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       }
       document.querySelector("#modal-error-box")?.remove();
     });
+  });
+
+  document.querySelector("#modal-group-avatar-btn")?.addEventListener("click", () => {
+    document.querySelector<HTMLInputElement>("#modal-group-avatar-file")?.click();
+  });
+
+  document.querySelector<HTMLInputElement>("#modal-group-avatar-file")?.addEventListener("change", async (ev) => {
+    const input = ev.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || modal.kind !== "group" || modal.saving) return;
+    const gModal = modal;
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file, {
+        maxWidth: 160,
+        maxHeight: 160,
+        squareCrop: true,
+        quality: 0.82,
+      });
+      gModal.avatarDraft = dataUrl;
+      gModal.avatarDirty = true;
+      gModal.error = undefined;
+      render();
+    } catch (err) {
+      gModal.error = err instanceof Error ? err.message : String(err);
+      render();
+    }
+  });
+
+  document.querySelector("#modal-group-avatar-clear-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "group" || modal.saving) return;
+    modal.avatarDraft = null;
+    modal.avatarDirty = true;
+    render();
+  });
+
+  document.querySelector("#modal-group-wp-btn")?.addEventListener("click", () => {
+    document.querySelector<HTMLInputElement>("#modal-group-wp-file")?.click();
+  });
+
+  document.querySelector<HTMLInputElement>("#modal-group-wp-file")?.addEventListener("change", async (ev) => {
+    const input = ev.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || modal.kind !== "group" || modal.saving) return;
+    const gModal = modal;
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file, {
+        maxWidth: 1280,
+        maxHeight: 1280,
+        quality: 0.76,
+      });
+      gModal.wallpaperDraft = dataUrl;
+      gModal.wallpaperDimDraft = gModal.wallpaperDimDraft ?? 20;
+      gModal.wallpaperDirty = true;
+      gModal.error = undefined;
+      render();
+    } catch (err) {
+      gModal.error = err instanceof Error ? err.message : String(err);
+      render();
+    }
+  });
+
+  document.querySelector<HTMLInputElement>("#modal-group-wp-dim")?.addEventListener("input", (ev) => {
+    if (modal.kind !== "group" || modal.saving) return;
+    const val = Math.max(0, Math.min(70, Number((ev.currentTarget as HTMLInputElement).value) || 0));
+    modal.wallpaperDimDraft = val;
+    modal.wallpaperDirty = true;
+    const pctEl = document.querySelector("#modal-group-wp-dim-pct");
+    if (pctEl) pctEl.textContent = `${val}%`;
+  });
+
+  document.querySelector("#modal-group-wp-clear-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "group" || modal.saving) return;
+    modal.wallpaperDraft = null;
+    modal.wallpaperDirty = true;
+    render();
   });
 
   document.querySelectorAll<HTMLButtonElement>("[data-select-team-preset]").forEach((btn) => {
@@ -14707,13 +15309,37 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
             groupId: currentModal.group.id,
             name: currentModal.nameDraft.trim(),
             members: currentModal.selectedMembers,
+            avatarDataUrl: currentModal.avatarDirty ? (currentModal.avatarDraft ?? "") : null,
           });
+          if (saved && currentModal.wallpaperDirty) {
+            savePerGroupWallpaper(
+              currentModal.group.id,
+              currentModal.wallpaperDraft
+                ? {
+                    dataUrl: currentModal.wallpaperDraft,
+                    dim: currentModal.wallpaperDimDraft ?? 20,
+                  }
+                : null
+            );
+          }
         } else {
           viewMode = "groups";
           saved = await callCommand("create_group_chat", {
             name: currentModal.nameDraft.trim(),
             members: currentModal.selectedMembers,
+            avatarDataUrl: currentModal.avatarDraft ?? null,
           });
+          if (saved && currentModal.wallpaperDirty && snapshot?.activeGroupId) {
+            savePerGroupWallpaper(
+              snapshot.activeGroupId,
+              currentModal.wallpaperDraft
+                ? {
+                    dataUrl: currentModal.wallpaperDraft,
+                    dim: currentModal.wallpaperDimDraft ?? 20,
+                  }
+                : null
+            );
+          }
           if (saved && currentModal.teamPresetId && snapshot?.activeGroupId) {
             const preset = GROUP_TEAM_PRESETS.find((p) => p.id === currentModal.teamPresetId);
             if (preset) {

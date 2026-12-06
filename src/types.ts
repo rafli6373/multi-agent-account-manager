@@ -309,6 +309,8 @@ export interface GroupChatMessage {
   pendingApproval?: DirectApprovalRequest | null;
 }
 
+export type GroupChatStyle = "default" | "whatsapp" | "telegram" | "line" | "bbm";
+
 export interface GroupChatRecord {
   id: string;
   name: string;
@@ -321,6 +323,7 @@ export interface GroupChatRecord {
   workflowMode?: GroupWorkflowMode;
   maxRelayHops?: number;
   threadBindings?: GroupThreadBinding[];
+  avatarDataUrl?: string | null;
   activeTopicId?: string | null;
   activeTopicTitle?: string | null;
   archivedTopics?: DirectChatTopic[];

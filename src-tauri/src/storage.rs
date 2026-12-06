@@ -543,6 +543,8 @@ pub struct GroupChatRecord {
   #[serde(default)]
   pub thread_bindings: Vec<GroupThreadBinding>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub avatar_data_url: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
   pub active_topic_id: Option<String>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub active_topic_title: Option<String>,
@@ -1723,6 +1725,13 @@ fn migrate_from_value(root: Value) -> Result<(AccountsStoreFile, bool), String> 
         }
       }
 
+      let avatar_data_url = item_obj
+        .get("avatarDataUrl")
+        .or_else(|| item_obj.get("avatar_data_url"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| s.starts_with("data:image/") && s.len() <= 160_000)
+        .map(ToString::to_string);
       let active_topic_id = item_obj
         .get("activeTopicId")
         .or_else(|| item_obj.get("active_topic_id"))
@@ -1777,6 +1786,7 @@ fn migrate_from_value(root: Value) -> Result<(AccountsStoreFile, bool), String> 
         workflow_mode,
         max_relay_hops,
         thread_bindings,
+        avatar_data_url,
         active_topic_id,
         active_topic_title,
         archived_topics,

@@ -14582,6 +14582,9 @@ impl SessionManager {
               existing.members.push(m);
             }
           }
+          if existing.avatar_data_url.is_none() && grp.avatar_data_url.is_some() {
+            existing.avatar_data_url = grp.avatar_data_url;
+          }
           if existing.shared_context.trim().is_empty() && !grp.shared_context.trim().is_empty() {
             existing.shared_context = grp.shared_context;
           }
@@ -20583,11 +20586,26 @@ impl SessionManager {
     Ok(snap)
   }
 
+  fn sanitize_group_avatar_data_url(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+      return Ok(None);
+    }
+    if !trimmed.starts_with("data:image/") || !trimmed.contains(";base64,") {
+      return Err("群头像格式不支持，请选择图片文件".to_string());
+    }
+    if trimmed.len() > 160_000 {
+      return Err("群头像体积过大，请换一张较小的图片".to_string());
+    }
+    Ok(Some(trimmed.to_string()))
+  }
+
   pub async fn create_group_chat(
     self: &Arc<Self>,
     app: &AppHandle,
     name: String,
     members: Vec<AccountKey>,
+    avatar_data_url: Option<String>,
   ) -> Result<ManagerSnapshot, String> {
     let clean_name = name.trim();
     if clean_name.is_empty() {
@@ -20596,6 +20614,10 @@ impl SessionManager {
     if clean_name.chars().count() > 32 {
       return Err("群聊名称不能超过 32 个字".to_string());
     }
+    let clean_avatar = match avatar_data_url {
+      Some(raw) => Self::sanitize_group_avatar_data_url(&raw)?,
+      None => None,
+    };
 
     let next_seq = self.current_seq.fetch_add(1, Ordering::SeqCst) + 1;
     let (snap, final_name) = {
@@ -20613,6 +20635,7 @@ impl SessionManager {
         workflow_mode: GroupWorkflowMode::Parallel,
         max_relay_hops: 2,
         thread_bindings: Vec::new(),
+        avatar_data_url: clean_avatar,
         active_topic_id: None,
         active_topic_title: None,
         archived_topics: Vec::new(),
@@ -20643,6 +20666,7 @@ impl SessionManager {
     group_id: String,
     name: String,
     members: Vec<AccountKey>,
+    avatar_data_url: Option<String>,
   ) -> Result<ManagerSnapshot, String> {
     let clean_name = name.trim();
     if clean_name.is_empty() {
@@ -20651,6 +20675,10 @@ impl SessionManager {
     if clean_name.chars().count() > 32 {
       return Err("群聊名称不能超过 32 个字".to_string());
     }
+    let next_avatar_opt = match avatar_data_url {
+      Some(raw) => Some(Self::sanitize_group_avatar_data_url(&raw)?),
+      None => None,
+    };
 
     let (snap, active_name) = {
       let mut locked = self.inner.lock().await;
@@ -20667,8 +20695,12 @@ impl SessionManager {
       let prev_name = locked.store.group_chats[idx].name.clone();
       let prev_roles = locked.store.group_chats[idx].member_roles.clone();
       let prev_bindings = locked.store.group_chats[idx].thread_bindings.clone();
+      let prev_avatar = locked.store.group_chats[idx].avatar_data_url.clone();
       locked.store.group_chats[idx].name = clean_name.to_string();
       locked.store.group_chats[idx].members = valid_members.clone();
+      if let Some(new_avatar) = next_avatar_opt {
+        locked.store.group_chats[idx].avatar_data_url = new_avatar;
+      }
       locked.store.group_chats[idx]
         .member_roles
         .retain(|mr| valid_members.contains(&mr.member));
@@ -20680,8 +20712,10 @@ impl SessionManager {
         locked.store.group_chats[idx].members = existing_members;
         locked.store.group_chats[idx].member_roles = prev_roles;
         locked.store.group_chats[idx].thread_bindings = prev_bindings;
+        locked.store.group_chats[idx].avatar_data_url = prev_avatar;
         return Err(err);
       }
+      self.mark_store_dirty();
 
       #[cfg(desktop)]
       locked
@@ -25506,6 +25540,7 @@ mod tests {
       workflow_mode: GroupWorkflowMode::Parallel,
       max_relay_hops: 2,
       thread_bindings: Vec::new(),
+      avatar_data_url: None,
       active_topic_id: None,
       active_topic_title: None,
       archived_topics: Vec::new(),
@@ -25813,6 +25848,7 @@ mod tests {
           thread_url: "https://muse.ai/c/bound-1".to_string(),
           updated_at_ms: 1,
         }],
+        avatar_data_url: None,
         active_topic_id: None,
         active_topic_title: None,
         archived_topics: Vec::new(),
@@ -25972,6 +26008,7 @@ mod tests {
       workflow_mode: GroupWorkflowMode::Parallel,
       max_relay_hops: 2,
       thread_bindings: Vec::new(),
+      avatar_data_url: None,
       active_topic_id: None,
       active_topic_title: None,
       archived_topics: Vec::new(),
@@ -26100,6 +26137,7 @@ mod tests {
       workflow_mode: GroupWorkflowMode::Parallel,
       max_relay_hops: 2,
       thread_bindings: Vec::new(),
+      avatar_data_url: None,
       active_topic_id: None,
       active_topic_title: None,
       archived_topics: Vec::new(),
@@ -26230,6 +26268,7 @@ mod tests {
         workflow_mode: GroupWorkflowMode::Parallel,
         max_relay_hops: 2,
         thread_bindings: vec![],
+        avatar_data_url: None,
         active_topic_id: None,
         active_topic_title: None,
         archived_topics: Vec::new(),
