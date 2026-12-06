@@ -1130,7 +1130,7 @@ impl MuseNoiseConn {
     ignored_ids: &HashSet<String>,
   ) -> Option<DirectApprovalRequest> {
     let val = match self
-      .unary_json(SERVICE_SENTINEL, "GET", "/approvals", &[], Duration::from_secs(8))
+      .unary_json(SERVICE_SENTINEL, "GET", "/approvals", &[], Duration::from_secs(3))
       .await
     {
       Ok((status, val)) if (200..300).contains(&status) => val,
@@ -1561,6 +1561,32 @@ fn is_muse_approval_activity(code: &str) -> bool {
     || low.contains("confirm")
 }
 
+fn is_muse_tool_or_work_activity(code: &str) -> bool {
+  let low = code.to_ascii_lowercase();
+  if low.is_empty() || is_muse_idle_activity(&low) {
+    return false;
+  }
+  low.contains("tool")
+    || low.contains("exec")
+    || low.contains("shell")
+    || low.contains("bash")
+    || low.contains("cmd")
+    || low.contains("command")
+    || low.contains("search")
+    || low.contains("browse")
+    || low.contains("fetch")
+    || low.contains("read")
+    || low.contains("write")
+    || low.contains("edit")
+    || low.contains("file")
+    || low.contains("code")
+    || low.contains("subagent")
+    || low.contains("approv")
+    || low.contains("permission")
+    || low.contains("consent")
+    || low.contains("confirm")
+}
+
 fn muse_message_done_has_pending_work(payload: &Value) -> bool {
   let stop_reason = payload
     .get("stop_reason")
@@ -1629,6 +1655,9 @@ struct MuseStreamState {
   cur_msg_has_text: bool,
   need_paragraph_sep: bool,
   saw_message_done: bool,
+  saw_tool_activity: bool,
+  pending_tool_work: bool,
+  checked_approval_after_done: bool,
   last_activity_code: String,
   settle_deadline: Option<tokio::time::Instant>,
 }
@@ -1650,6 +1679,9 @@ async fn process_muse_event_line(
   match ev_name {
     "delta.message_start" => {
       state.cur_msg_has_text = false;
+      state.saw_message_done = false;
+      state.pending_tool_work = false;
+      state.checked_approval_after_done = false;
       state.settle_deadline = None;
       None
     }
@@ -1662,13 +1694,16 @@ async fn process_muse_event_line(
         state.reply_text.push_str(t);
         if !t.is_empty() {
           state.cur_msg_has_text = true;
+          state.saw_message_done = false;
+          state.pending_tool_work = false;
+          state.checked_approval_after_done = false;
         }
         state.settle_deadline = None;
         state.last_text_at = Instant::now();
         if let Some(ref tx) = progress_tx {
           if !state.reply_text.trim().is_empty()
-            && (state.reply_text.len().saturating_sub(state.last_emit_len) >= 8
-              || state.last_emit_at.elapsed() >= Duration::from_millis(40))
+            && (state.reply_text.len().saturating_sub(state.last_emit_len) >= 16
+              || state.last_emit_at.elapsed() >= Duration::from_millis(80))
           {
             let _ = tx.send(state.reply_text.clone());
             state.last_emit_at = Instant::now();
@@ -1686,6 +1721,9 @@ async fn process_muse_event_line(
         .map(|s| s.trim().to_ascii_lowercase())
         .unwrap_or_default();
       state.last_activity_code = code.clone();
+      if is_muse_tool_or_work_activity(&code) {
+        state.saw_tool_activity = true;
+      }
       if is_muse_approval_activity(&code) {
         if let Some(approval) = conn.fetch_pending_approval(ignored_approval_ids).await {
           return Some(ProtocolOutcome::NeedsApproval {
@@ -1696,15 +1734,20 @@ async fn process_muse_event_line(
         }
       }
       if is_muse_idle_activity(&code)
-        && state.saw_message_done
+        && (state.saw_message_done
+          || (!state.reply_text.trim().is_empty()
+            && state.last_text_at.elapsed() >= Duration::from_millis(350)))
         && (!state.reply_text.trim().is_empty() || !state.media.is_empty())
       {
-        if let Some(approval) = conn.fetch_pending_approval(ignored_approval_ids).await {
-          return Some(ProtocolOutcome::NeedsApproval {
-            partial_text: state.reply_text.clone(),
-            thread_url: None,
-            approval,
-          });
+        if state.saw_tool_activity && !state.checked_approval_after_done {
+          state.checked_approval_after_done = true;
+          if let Some(approval) = conn.fetch_pending_approval(ignored_approval_ids).await {
+            return Some(ProtocolOutcome::NeedsApproval {
+              partial_text: state.reply_text.clone(),
+              thread_url: None,
+              approval,
+            });
+          }
         }
         return Some(ProtocolOutcome::Ok(ProtocolReply {
           text: state.reply_text.clone(),
@@ -1712,7 +1755,7 @@ async fn process_muse_event_line(
           thread_url: None,
         }));
       }
-      if !code.is_empty() && code != "waiting_for_subagents" {
+      if is_muse_tool_or_work_activity(&code) && code != "waiting_for_subagents" {
         state.settle_deadline = None;
       }
       None
@@ -1815,35 +1858,48 @@ async fn process_muse_event_line(
         state.reply_text.push_str(&extra_links.join("\n"));
         appended = true;
       }
-      if appended {
-        state.last_text_at = Instant::now();
-        if let Some(ref tx) = progress_tx {
-          let _ = tx.send(state.reply_text.clone());
-          state.last_emit_at = Instant::now();
-          state.last_emit_len = state.reply_text.len();
+      if appended || state.reply_text.len() != state.last_emit_len {
+        if appended {
+          state.last_text_at = Instant::now();
+        }
+        if !state.reply_text.trim().is_empty() {
+          if let Some(ref tx) = progress_tx {
+            let _ = tx.send(state.reply_text.clone());
+            state.last_emit_at = Instant::now();
+            state.last_emit_len = state.reply_text.len();
+          }
         }
       }
       state.saw_message_done = true;
       state.cur_msg_has_text = false;
       state.need_paragraph_sep = !state.reply_text.trim().is_empty();
 
-      if let Some(approval) = conn.fetch_pending_approval(ignored_approval_ids).await {
-        return Some(ProtocolOutcome::NeedsApproval {
-          partial_text: state.reply_text.clone(),
-          thread_url: None,
-          approval,
-        });
+      let has_pending_work = muse_message_done_has_pending_work(payload);
+      let tool_busy = is_muse_tool_or_work_activity(&state.last_activity_code)
+        && state.last_activity_code != "waiting_for_subagents";
+      if has_pending_work || tool_busy {
+        state.saw_tool_activity = true;
+      }
+      state.pending_tool_work = has_pending_work;
+
+      if has_pending_work || state.saw_tool_activity {
+        state.checked_approval_after_done = true;
+        if let Some(approval) = conn.fetch_pending_approval(ignored_approval_ids).await {
+          return Some(ProtocolOutcome::NeedsApproval {
+            partial_text: state.reply_text.clone(),
+            thread_url: None,
+            approval,
+          });
+        }
       }
 
       if !state.reply_text.trim().is_empty() || !state.media.is_empty() {
-        let still_working = muse_message_done_has_pending_work(payload)
-          || (!state.last_activity_code.is_empty()
-            && !is_muse_idle_activity(&state.last_activity_code)
-            && state.last_activity_code != "waiting_for_subagents");
-        if still_working {
+        if has_pending_work {
           state.settle_deadline = None;
+        } else if tool_busy {
+          state.settle_deadline = Some(tokio::time::Instant::now() + Duration::from_secs(3));
         } else {
-          state.settle_deadline = Some(tokio::time::Instant::now() + Duration::from_secs(2));
+          state.settle_deadline = Some(tokio::time::Instant::now() + Duration::from_millis(450));
         }
       }
       None
@@ -1854,6 +1910,9 @@ async fn process_muse_event_line(
         || ev_low.contains("tool_call")
         || ev_low.contains("tool_use")
       {
+        state.saw_tool_activity = true;
+        state.pending_tool_work = true;
+        state.checked_approval_after_done = false;
         state.settle_deadline = None;
       }
       let payload_hint = payload
@@ -1947,6 +2006,9 @@ async fn stream_muse_reply(
     cur_msg_has_text: false,
     need_paragraph_sep: false,
     saw_message_done: false,
+    saw_tool_activity: false,
+    pending_tool_work: false,
+    checked_approval_after_done: false,
     last_activity_code: String::new(),
     settle_deadline: None,
   };
@@ -1971,12 +2033,15 @@ async fn stream_muse_reply(
     let now = tokio::time::Instant::now();
     if let Some(sd) = state.settle_deadline {
       if now >= sd {
-        if let Some(approval) = conn.fetch_pending_approval(&ignored_approval_ids).await {
-          return ProtocolOutcome::NeedsApproval {
-            partial_text: state.reply_text,
-            thread_url: None,
-            approval,
-          };
+        if state.saw_tool_activity && !state.checked_approval_after_done {
+          state.checked_approval_after_done = true;
+          if let Some(approval) = conn.fetch_pending_approval(&ignored_approval_ids).await {
+            return ProtocolOutcome::NeedsApproval {
+              partial_text: state.reply_text,
+              thread_url: None,
+              approval,
+            };
+          }
         }
         if !state.reply_text.trim().is_empty() || !state.media.is_empty() {
           return ProtocolOutcome::Ok(ProtocolReply {
@@ -1989,8 +2054,11 @@ async fn stream_muse_reply(
       }
     }
 
-    if state.last_text_at.elapsed() >= Duration::from_secs(2)
-      && last_probe_at.elapsed() >= Duration::from_millis(2500)
+    if state.settle_deadline.is_none()
+      && (state.saw_tool_activity
+        || state.pending_tool_work
+        || state.last_text_at.elapsed() >= Duration::from_secs(6))
+      && last_probe_at.elapsed() >= Duration::from_secs(5)
     {
       last_probe_at = Instant::now();
       if let Some(approval) = conn.fetch_pending_approval(&ignored_approval_ids).await {
@@ -2003,7 +2071,7 @@ async fn stream_muse_reply(
     }
 
     let read_timeout = match state.settle_deadline {
-      Some(sd) => Duration::from_millis(2500)
+      Some(sd) => Duration::from_millis(500)
         .min(sd.saturating_duration_since(tokio::time::Instant::now()))
         .max(Duration::from_millis(10)),
       None => Duration::from_millis(2500),
@@ -2014,12 +2082,15 @@ async fn stream_muse_reply(
       Err(MuseReadErr::Timeout) => {
         if let Some(sd) = state.settle_deadline {
           if tokio::time::Instant::now() >= sd {
-            if let Some(approval) = conn.fetch_pending_approval(&ignored_approval_ids).await {
-              return ProtocolOutcome::NeedsApproval {
-                partial_text: state.reply_text,
-                thread_url: None,
-                approval,
-              };
+            if state.saw_tool_activity && !state.checked_approval_after_done {
+              state.checked_approval_after_done = true;
+              if let Some(approval) = conn.fetch_pending_approval(&ignored_approval_ids).await {
+                return ProtocolOutcome::NeedsApproval {
+                  partial_text: state.reply_text,
+                  thread_url: None,
+                  approval,
+                };
+              }
             }
             if !state.reply_text.trim().is_empty() || !state.media.is_empty() {
               return ProtocolOutcome::Ok(ProtocolReply {
@@ -2031,8 +2102,11 @@ async fn stream_muse_reply(
             state.settle_deadline = None;
           }
         }
-        if state.last_text_at.elapsed() >= Duration::from_secs(2)
-          && last_probe_at.elapsed() >= Duration::from_millis(2500)
+        if state.settle_deadline.is_none()
+          && (state.saw_tool_activity
+            || state.pending_tool_work
+            || state.last_text_at.elapsed() >= Duration::from_secs(6))
+          && last_probe_at.elapsed() >= Duration::from_secs(5)
         {
           last_probe_at = Instant::now();
           if let Some(approval) = conn.fetch_pending_approval(&ignored_approval_ids).await {
@@ -2047,7 +2121,9 @@ async fn stream_muse_reply(
       }
       Err(MuseReadErr::Fatal(_)) => break,
     };
-    idle_deadline = (tokio::time::Instant::now() + Duration::from_secs(75)).min(hard_deadline);
+    if state.settle_deadline.is_none() {
+      idle_deadline = (tokio::time::Instant::now() + Duration::from_secs(75)).min(hard_deadline);
+    }
 
     match ev {
       MuseStreamEvent::Response { body, .. } => conn.push_sub_bytes(&body),
@@ -2072,12 +2148,14 @@ async fn stream_muse_reply(
     }
   }
 
-  if let Some(approval) = conn.fetch_pending_approval(&ignored_approval_ids).await {
-    return ProtocolOutcome::NeedsApproval {
-      partial_text: state.reply_text,
-      thread_url: None,
-      approval,
-    };
+  if state.saw_tool_activity && !state.checked_approval_after_done {
+    if let Some(approval) = conn.fetch_pending_approval(&ignored_approval_ids).await {
+      return ProtocolOutcome::NeedsApproval {
+        partial_text: state.reply_text,
+        thread_url: None,
+        approval,
+      };
+    }
   }
 
   if !state.reply_text.trim().is_empty() || !state.media.is_empty() {

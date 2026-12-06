@@ -23449,7 +23449,10 @@ impl SessionManager {
     let gid_prog = group_id.to_string();
     let mid_prog = msg_id.to_string();
     let fwd_handle = tauri::async_runtime::spawn(async move {
-      while let Some(partial) = prog_rx.recv().await {
+      while let Some(mut partial) = prog_rx.recv().await {
+        while let Ok(newer) = prog_rx.try_recv() {
+          partial = newer;
+        }
         let _ = mgr_prog
           .update_group_message_state(
             &app_prog,
@@ -23461,6 +23464,7 @@ impl SessionManager {
             false,
           )
           .await;
+        tokio::time::sleep(std::time::Duration::from_millis(90)).await;
       }
     });
 
@@ -23539,11 +23543,11 @@ impl SessionManager {
     if let Ok(mut map) = self.group_inflight_cancels.lock() {
       map.remove(&cancel_key);
     }
+    fwd_handle.abort();
+    let _ = fwd_handle.await;
     let Some(outcome) = outcome_opt else {
-      fwd_handle.abort();
       return Some(None);
     };
-    let _ = fwd_handle.await;
 
     match outcome {
       crate::protocol_client::ProtocolOutcome::Ok(reply) => {
@@ -24107,7 +24111,10 @@ impl SessionManager {
     let gid_prog = group_id.to_string();
     let mid_prog = msg_id.to_string();
     let fwd_handle = tauri::async_runtime::spawn(async move {
-      while let Some(partial) = prog_rx.recv().await {
+      while let Some(mut partial) = prog_rx.recv().await {
+        while let Ok(newer) = prog_rx.try_recv() {
+          partial = newer;
+        }
         let _ = mgr_prog
           .update_group_message_state(
             &app_prog,
@@ -24119,6 +24126,7 @@ impl SessionManager {
             false,
           )
           .await;
+        tokio::time::sleep(std::time::Duration::from_millis(90)).await;
       }
     });
 
@@ -24161,11 +24169,11 @@ impl SessionManager {
       map.remove(&cancel_key);
     }
     drop(prog_tx);
+    fwd_handle.abort();
+    let _ = fwd_handle.await;
     let Some(result) = result_opt else {
-      fwd_handle.abort();
       return None;
     };
-    let _ = fwd_handle.await;
 
     match result {
       Ok(final_text) => {

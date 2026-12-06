@@ -580,6 +580,8 @@ let directSearchOpen = false;
 let directSearchQuery = "";
 let groupSearchOpen = false;
 let groupSearchQuery = "";
+let chatSearchComposing = false;
+let pendingSnapshotAfterCompose: ManagerSnapshot | null = null;
 type DirectDraftAttachment = {
   name: string;
   mimeType: string;
@@ -4314,6 +4316,9 @@ async function setModal(next: ModalMode): Promise<void> {
   if (prevKind === "cue-auth" && next.kind !== "cue-auth") {
     cueStageBusy = false;
     cueDirectSending = false;
+    directSearchOpen = false;
+    directSearchQuery = "";
+    chatSearchComposing = false;
   }
   if (next.kind !== prevKind) {
     if (prevKind === "settings" && modal.kind === "settings" && next.kind !== "settings") {
@@ -7421,13 +7426,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
   );
   const allMessages = directChat?.messages ?? [];
   const q = directSearchQuery.trim().toLowerCase();
-  const messages = q
-    ? allMessages.filter(
-        (m) =>
-          m.content.toLowerCase().includes(q) ||
-          (m.senderName ?? "").toLowerCase().includes(q)
-      )
-    : allMessages;
+  const messages = allMessages;
   const draftKey = `${cfg.providerId}:${cfg.uuid}`;
   const draftVal = cueDirectDrafts[draftKey] ?? "";
   const attached = directAttachedFiles[draftKey] ?? [];
@@ -7474,9 +7473,10 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                           .join("")}
                       </div>`
                     : "";
+                const userSearchHaystack = `${msg.content} ${msg.senderName ?? ""} ${t("我")}`.toLowerCase();
                 return `
                   ${timeDividerHtml}
-                  <div class="group-msg user" data-msg-id="${escapeHtml(msg.id)}">
+                  <div class="group-msg user" data-msg-id="${escapeHtml(msg.id)}" data-search-text="${escapeHtml(userSearchHaystack)}">
                     <div class="group-msg-user-col">
                       <div class="group-bubble user">
                         ${userMediaHtml}
@@ -7565,9 +7565,10 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
               ]
                 .filter(Boolean)
                 .join("");
+              const assistantSearchHaystack = `${msg.content} ${msg.senderName ?? ""} ${cfg.displayName}`.toLowerCase();
               return `
                 ${timeDividerHtml}
-                <div class="group-msg assistant" data-msg-id="${escapeHtml(msg.id)}">
+                <div class="group-msg assistant" data-msg-id="${escapeHtml(msg.id)}" data-search-text="${escapeHtml(assistantSearchHaystack)}">
                   <div class="group-msg-avatar">${cfg.avatarHtml}</div>
                   <div class="group-msg-main">
                     ${metaParts ? `<div class="group-msg-meta">${metaParts}</div>` : ""}
@@ -7691,22 +7692,30 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
       ${cfg.limitBannerHtml ?? ""}
       `;
 
+  const directSearchEmptyHtml =
+    allMessages.length > 0
+      ? `<div id="direct-search-empty" class="group-empty-chat" hidden>
+          <div class="group-empty-title">${tHtml("未找到匹配消息")}</div>
+          <div id="direct-search-empty-desc" class="group-empty-desc"></div>
+        </div>`
+      : "";
+
   return `
     <${wrapTag} class="${wrapClass}" data-direct-provider="${escapeHtml(cfg.providerId)}" data-cue-uuid="${escapeHtml(cfg.uuid)}">
       ${headerHtml}
       ${cfg.cueAgentBarHtml ?? ""}
       ${
         directSearchOpen
-          ? `<div class="chat-search-bar">
-              <input id="direct-search-input" class="chat-search-input" placeholder="${tHtml("搜索当前对话消息内容…")}" value="${escapeHtml(directSearchQuery)}" />
-              ${q ? `<span class="chat-search-count">${tHtml("匹配 {0} / {1}", messages.length, allMessages.length)}</span>` : ""}
+          ? `<div class="chat-search-bar" role="search">
+              <input id="direct-search-input" class="chat-search-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="${tHtml("搜索当前对话消息内容…")}" value="${escapeHtml(directSearchQuery)}" />
+              <span id="direct-search-count" class="chat-search-count" ${q ? "" : "hidden"}></span>
               <button id="direct-search-clear-btn" class="mini-link-btn" type="button">${tHtml("关闭")}</button>
             </div>`
           : ""
       }
       ${cfg.drawerHtml ?? ""}
       ${cueStageError ? `<div class="update-error-box cue-direct-err" role="alert">${escapeHtml(cueStageError)}</div>` : ""}
-      <div class="group-messages" data-chat-scroll-key="direct:${escapeHtml(cfg.providerId)}:${escapeHtml(cfg.uuid)}">${msgsHtml}</div>
+      <div class="group-messages" data-chat-scroll-key="direct:${escapeHtml(cfg.providerId)}:${escapeHtml(cfg.uuid)}">${msgsHtml}${directSearchEmptyHtml}</div>
       <div class="group-composer cue-direct-composer">
         ${attachRowHtml}
         <input id="direct-file-input" type="file"${fileAcceptAttr} multiple hidden />
@@ -8956,26 +8965,20 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
   const rawMobFilter = groupMobileFilterMember[activeGroup.id] ?? null;
   const activeMobFilterKey =
     isMobile &&
+    !groupSearchOpen &&
     activeGroup.members.length >= 4 &&
     rawMobFilter &&
     activeGroup.members.some((m) => memberKeyId(m) === rawMobFilter)
       ? rawMobFilter
       : null;
 
-  const baseVisibleGroupMessages = groupQ
-    ? activeGroup.messages.filter(
-        (m) =>
-          m.content.toLowerCase().includes(groupQ) ||
-          (m.senderName ?? "").toLowerCase().includes(groupQ)
-      )
-    : activeGroup.messages;
   const visibleGroupMessages = activeMobFilterKey
-    ? baseVisibleGroupMessages.filter(
+    ? activeGroup.messages.filter(
         (m) => m.role === "user" || (m.sender ? memberKeyId(m.sender) === activeMobFilterKey : false)
       )
-    : baseVisibleGroupMessages;
+    : activeGroup.messages;
 
-  const useCompareLayout = !isMobile && groupLayoutMode === "compare" && !groupQ;
+  const useCompareLayout = !isMobile && groupLayoutMode === "compare" && !groupSearchOpen;
   const inflightSenderNames = Array.from(
     new Set(
       activeGroup.messages
@@ -8988,11 +8991,12 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
     )
   );
   const hasInflightGroupReplies = inflightSenderNames.length > 0;
+  const nameSep = getLanguage() === "zh-CN" ? "、" : ", ";
   const groupHeaderSubtitle = hasInflightGroupReplies
     ? t(
         "{0} 位成员 · {1} 正在输入…",
         activeGroup.members.length,
-        inflightSenderNames.slice(0, 2).join("、") + (inflightSenderNames.length > 2 ? "…" : "")
+        inflightSenderNames.slice(0, 2).join(nameSep) + (inflightSenderNames.length > 2 ? "…" : "")
       )
     : activeGroup.activeTopicTitle?.trim()
       ? t("{0} 位成员 · {1}", activeGroup.members.length, activeGroup.activeTopicTitle.trim())
@@ -9101,9 +9105,10 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
         : isBbmStyle
           ? `<span class="group-bbm-badge is-read" title="${tHtml("已送达并已读")}">R</span>`
           : "";
+      const userSearchHaystack = `${msg.content} ${t("我")}`.toLowerCase();
       return `
         ${timeDividerHtml}
-        <div class="group-msg user" data-msg-id="${escapeHtml(msg.id)}">
+        <div class="group-msg user" data-msg-id="${escapeHtml(msg.id)}" data-search-text="${escapeHtml(userSearchHaystack)}">
           ${userOutsideLeftHtml}
           <div class="group-msg-user-col">
             <div class="group-bubble user">
@@ -9264,9 +9269,10 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
         ? `<div class="group-bubble-footer ${isSyncing || isMsgInflight || isDeleteConfirming ? "is-active" : ""}">${pinHoverAction}${assistantMetaRightHtml}</div>`
         : "";
 
+    const assistantSearchHaystack = `${msg.content} ${senderDisplayName} ${memberRoleText} ${meta?.providerShort ?? ""}`.toLowerCase();
     return `
       ${timeDividerHtml}
-      <div class="group-msg assistant ${compactCompare ? "compare-card" : ""}" data-msg-id="${escapeHtml(msg.id)}" data-member-color="${memberColorIdx}">
+      <div class="group-msg assistant ${compactCompare ? "compare-card" : ""}" data-msg-id="${escapeHtml(msg.id)}" data-member-color="${memberColorIdx}" data-search-text="${escapeHtml(assistantSearchHaystack)}">
         <button class="group-msg-avatar-btn" type="button" title="${meta?.isExternal ? t("点击编辑「{0}」配置", escapeHtml(senderDisplayName)) : t("点击切换到「{0}」原生会话页", escapeHtml(senderDisplayName))}" ${jumpAttrs}>
           ${renderMemberAvatarNode(state, meta?.acc, senderDisplayName, "", meta?.ext?.kind)}
         </button>
@@ -9337,6 +9343,13 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
   } else {
     msgsHtml = visibleGroupMessages.map((msg) => renderGroupMessageItem(msg, false)).join("");
   }
+  const searchEmptyPlaceholderHtml =
+    activeGroup.messages.length > 0
+      ? `<div id="group-search-empty" class="group-empty-chat" hidden>
+          <div class="group-empty-title">${tHtml("未找到匹配消息")}</div>
+          <div id="group-search-empty-desc" class="group-empty-desc"></div>
+        </div>`
+      : "";
   const selectedTargetLabel =
     selectedTargets.length === 0 && selectedAutoChannels.length === 0
       ? t("全体成员")
@@ -9481,7 +9494,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
   `;
 
   const mobileMemberStripHtml =
-    isMobile && activeGroup.members.length >= 4
+    isMobile && !groupSearchOpen && activeGroup.members.length >= 4
       ? `<div class="group-mob-member-strip" role="tablist" aria-label="${tHtml("按成员筛选消息")}">
           <button class="group-mob-member-chip ${!activeMobFilterKey ? "active" : ""}" data-group-mob-filter="" role="tab" aria-selected="${!activeMobFilterKey}" type="button">${tHtml("全部 ({0})", activeGroup.members.length)}</button>
           ${memberEntries
@@ -9500,9 +9513,9 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
       ${mobileMemberStripHtml}
       ${
         groupSearchOpen
-          ? `<div class="chat-search-bar">
-              <input id="group-search-input" class="chat-search-input" placeholder="${tHtml("搜索当前群聊消息内容或成员名称…")}" value="${escapeHtml(groupSearchQuery)}" />
-              ${groupQ ? `<span class="chat-search-count">${tHtml("匹配 {0} / {1}", visibleGroupMessages.length, activeGroup.messages.length)}</span>` : ""}
+          ? `<div class="chat-search-bar" role="search">
+              <input id="group-search-input" class="chat-search-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="${tHtml("搜索当前群聊消息内容或成员名称…")}" value="${escapeHtml(groupSearchQuery)}" />
+              <span id="group-search-count" class="chat-search-count" ${groupQ ? "" : "hidden"}></span>
               <button id="group-search-clear-btn" class="mini-link-btn" type="button">${tHtml("关闭")}</button>
             </div>`
           : ""
@@ -9513,7 +9526,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
             ? `<img class="group-wp-bg-img" src="${escapeHtml(effectiveWallpaper.dataUrl)}" alt="" aria-hidden="true" /><div class="group-wp-scrim" style="opacity:${effectiveWpScrim.toFixed(2)}" aria-hidden="true"></div>`
             : ""
         }
-        <div class="group-messages" data-chat-scroll-key="group:${escapeHtml(activeGroup.id)}">${msgsHtml}</div>
+        <div class="group-messages" data-chat-scroll-key="group:${escapeHtml(activeGroup.id)}">${msgsHtml}${searchEmptyPlaceholderHtml}</div>
         <button id="group-scroll-bottom-btn" class="group-scroll-bottom-btn" type="button" hidden title="${tHtml("回到底部")}" aria-label="${tHtml("回到底部")}">↓</button>
       </div>
       <div class="group-composer ${!isMobile ? "wx-group-composer" : ""}">
@@ -9842,11 +9855,21 @@ function render(): void {
       `#${accountInputSelection.id}`
     );
     input?.focus({ preventScroll: true });
-    input?.setSelectionRange(
-      accountInputSelection.start,
-      accountInputSelection.end,
-      accountInputSelection.direction ?? undefined
-    );
+    if (
+      input &&
+      accountInputSelection.start !== null &&
+      accountInputSelection.end !== null
+    ) {
+      try {
+        input.setSelectionRange(
+          accountInputSelection.start,
+          accountInputSelection.end,
+          accountInputSelection.direction ?? undefined
+        );
+      } catch {
+        // Ignore on input types where WebView disallows setSelectionRange.
+      }
+    }
   }
   restoreChatMessageScrollPositions();
   shouldAnimateModal = false;
@@ -10471,6 +10494,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
 
   document.querySelector("#mobile-group-back-btn")?.addEventListener("click", () => {
     mobileGroupToolsOpen = false;
+    groupSearchOpen = false;
+    groupSearchQuery = "";
     mobileGroupListOpen = true;
     render();
   });
@@ -10558,6 +10583,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         render();
         return;
       }
+      groupSearchOpen = false;
+      groupSearchQuery = "";
       forceChatScrollBottomKeys.add(`group:${gid}`);
       await callCommand("select_group_chat", { groupId: gid });
     });
@@ -10635,25 +10662,100 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     await callCommand("clear_group_messages", { groupId: state.activeGroupId });
   });
 
+  const applyGroupSearchFilterDom = (scrollToTopOnQuery = false) => {
+    const q = groupSearchQuery.trim().toLowerCase();
+    const listEl = document.querySelector<HTMLElement>('.group-messages[data-chat-scroll-key^="group:"]');
+    if (!listEl) return;
+    const msgNodes = Array.from(listEl.querySelectorAll<HTMLElement>(".group-msg[data-msg-id]"));
+    let matched = 0;
+    for (const node of msgNodes) {
+      const hay = node.dataset.searchText ?? node.textContent?.toLowerCase() ?? "";
+      const hit = !q || hay.includes(q);
+      node.hidden = !hit;
+      if (hit) matched += 1;
+    }
+    listEl.querySelectorAll<HTMLElement>(".chat-time-divider").forEach((div) => {
+      div.hidden = Boolean(q);
+    });
+    const countEl = document.querySelector<HTMLElement>("#group-search-count");
+    if (countEl) {
+      if (q) {
+        countEl.textContent = t("匹配 {0} / {1}", matched, msgNodes.length);
+        countEl.hidden = false;
+      } else {
+        countEl.textContent = "";
+        countEl.hidden = true;
+      }
+    }
+    const emptyEl = document.querySelector<HTMLElement>("#group-search-empty");
+    const emptyDescEl = document.querySelector<HTMLElement>("#group-search-empty-desc");
+    if (emptyEl) {
+      emptyEl.hidden = !q || matched > 0;
+      if (emptyDescEl && q && matched === 0) {
+        emptyDescEl.textContent = t("关键词「{0}」无命中结果。", groupSearchQuery.trim());
+      }
+    }
+    if (scrollToTopOnQuery && q && matched > 0) {
+      listEl.scrollTop = 0;
+    }
+  };
+
   document.querySelector("#group-search-toggle-btn")?.addEventListener("click", () => {
     groupSearchOpen = !groupSearchOpen;
-    if (!groupSearchOpen) {
+    if (groupSearchOpen) {
+      mobileGroupToolsOpen = false;
+      groupTopicsOpen = false;
+      groupComparePickerOpen = false;
+    } else {
       groupSearchQuery = "";
+      chatSearchComposing = false;
     }
     rerenderPreservingScroll();
     if (groupSearchOpen) {
-      document.querySelector<HTMLInputElement>("#group-search-input")?.focus();
+      const input = document.querySelector<HTMLInputElement>("#group-search-input");
+      input?.focus();
     }
   });
 
-  document.querySelector<HTMLInputElement>("#group-search-input")?.addEventListener("input", (ev) => {
-    groupSearchQuery = (ev.currentTarget as HTMLInputElement).value;
-    rerenderPreservingScroll();
-  });
+  const groupSearchInputEl = document.querySelector<HTMLInputElement>("#group-search-input");
+  if (groupSearchInputEl) {
+    groupSearchInputEl.addEventListener("compositionstart", () => {
+      chatSearchComposing = true;
+    });
+    groupSearchInputEl.addEventListener("compositionend", () => {
+      chatSearchComposing = false;
+      groupSearchQuery = groupSearchInputEl.value;
+      applyGroupSearchFilterDom(true);
+      if (pendingSnapshotAfterCompose) {
+        const nextSnap = pendingSnapshotAfterCompose;
+        pendingSnapshotAfterCompose = null;
+        snapshot = nextSnap;
+        syncViewModeFromSnapshot(snapshot);
+        rerenderPreservingScroll();
+      }
+    });
+    groupSearchInputEl.addEventListener("input", (ev) => {
+      groupSearchQuery = (ev.currentTarget as HTMLInputElement).value;
+      applyGroupSearchFilterDom(true);
+    });
+    groupSearchInputEl.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        groupSearchOpen = false;
+        groupSearchQuery = "";
+        chatSearchComposing = false;
+        rerenderPreservingScroll();
+      }
+    });
+    if (groupSearchOpen) {
+      applyGroupSearchFilterDom(false);
+    }
+  }
 
   document.querySelector("#group-search-clear-btn")?.addEventListener("click", () => {
     groupSearchOpen = false;
     groupSearchQuery = "";
+    chatSearchComposing = false;
     rerenderPreservingScroll();
   });
 
@@ -13000,23 +13102,95 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       }
     };
 
+    const applyDirectSearchFilterDom = (scrollToTopOnQuery = false) => {
+      const q = directSearchQuery.trim().toLowerCase();
+      const listEl = document.querySelector<HTMLElement>('.group-messages[data-chat-scroll-key^="direct:"]');
+      if (!listEl) return;
+      const msgNodes = Array.from(listEl.querySelectorAll<HTMLElement>(".group-msg[data-msg-id]"));
+      let matched = 0;
+      for (const node of msgNodes) {
+        const hay = node.dataset.searchText ?? node.textContent?.toLowerCase() ?? "";
+        const hit = !q || hay.includes(q);
+        node.hidden = !hit;
+        if (hit) matched += 1;
+      }
+      listEl.querySelectorAll<HTMLElement>(".chat-time-divider").forEach((div) => {
+        div.hidden = Boolean(q);
+      });
+      const countEl = document.querySelector<HTMLElement>("#direct-search-count");
+      if (countEl) {
+        if (q) {
+          countEl.textContent = t("匹配 {0} / {1}", matched, msgNodes.length);
+          countEl.hidden = false;
+        } else {
+          countEl.textContent = "";
+          countEl.hidden = true;
+        }
+      }
+      const emptyEl = document.querySelector<HTMLElement>("#direct-search-empty");
+      const emptyDescEl = document.querySelector<HTMLElement>("#direct-search-empty-desc");
+      if (emptyEl) {
+        emptyEl.hidden = !q || matched > 0;
+        if (emptyDescEl && q && matched === 0) {
+          emptyDescEl.textContent = t("关键词「{0}」无命中结果。", directSearchQuery.trim());
+        }
+      }
+      if (scrollToTopOnQuery && q && matched > 0) {
+        listEl.scrollTop = 0;
+      }
+    };
+
     document.querySelector("#direct-search-toggle-btn")?.addEventListener("click", () => {
       directSearchOpen = !directSearchOpen;
-      if (!directSearchOpen) {
+      if (directSearchOpen) {
+        directTopicsOpen = false;
+      } else {
         directSearchQuery = "";
+        chatSearchComposing = false;
       }
       rerenderPreservingScroll();
       if (directSearchOpen) {
         document.querySelector<HTMLInputElement>("#direct-search-input")?.focus();
       }
     });
-    document.querySelector<HTMLInputElement>("#direct-search-input")?.addEventListener("input", (ev) => {
-      directSearchQuery = (ev.currentTarget as HTMLInputElement).value;
-      rerenderPreservingScroll();
-    });
+    const directSearchInputEl = document.querySelector<HTMLInputElement>("#direct-search-input");
+    if (directSearchInputEl) {
+      directSearchInputEl.addEventListener("compositionstart", () => {
+        chatSearchComposing = true;
+      });
+      directSearchInputEl.addEventListener("compositionend", () => {
+        chatSearchComposing = false;
+        directSearchQuery = directSearchInputEl.value;
+        applyDirectSearchFilterDom(true);
+        if (pendingSnapshotAfterCompose) {
+          const nextSnap = pendingSnapshotAfterCompose;
+          pendingSnapshotAfterCompose = null;
+          snapshot = nextSnap;
+          syncViewModeFromSnapshot(snapshot);
+          rerenderPreservingScroll();
+        }
+      });
+      directSearchInputEl.addEventListener("input", (ev) => {
+        directSearchQuery = (ev.currentTarget as HTMLInputElement).value;
+        applyDirectSearchFilterDom(true);
+      });
+      directSearchInputEl.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          directSearchOpen = false;
+          directSearchQuery = "";
+          chatSearchComposing = false;
+          rerenderPreservingScroll();
+        }
+      });
+      if (directSearchOpen) {
+        applyDirectSearchFilterDom(false);
+      }
+    }
     document.querySelector("#direct-search-clear-btn")?.addEventListener("click", () => {
       directSearchOpen = false;
       directSearchQuery = "";
+      chatSearchComposing = false;
       rerenderPreservingScroll();
     });
     document.querySelector("#direct-export-md-btn")?.addEventListener("click", () => {
@@ -15863,6 +16037,14 @@ async function bootstrap(): Promise<void> {
   await listen<ManagerSnapshot>("manager-state-changed", (event) => {
     const prevSnapshot = snapshot;
     const nextSnapshot = event.payload;
+    const activeElId = document.activeElement?.id ?? "";
+    if (
+      chatSearchComposing &&
+      (activeElId === "group-search-input" || activeElId === "direct-search-input")
+    ) {
+      pendingSnapshotAfterCompose = nextSnapshot;
+      return;
+    }
     if (
       modal.kind === "group" &&
       !modal.saving &&

@@ -3942,27 +3942,49 @@ body,
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 16px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--list-bg);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 4;
 }
 
 .chat-search-input {
   flex: 1;
   min-width: 0;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 7px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-panel);
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong, var(--border));
+  background: var(--stage-bg);
   color: var(--text-main);
-  font-size: 12px;
+  font-size: 13px;
+  outline: none;
+}
+
+.chat-search-input:focus {
+  border-color: var(--primary);
 }
 
 .chat-search-count {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-sub);
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.chat-search-bar .mini-link-btn {
+  min-height: 32px;
+  padding: 0 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.group-msg[hidden],
+.chat-time-divider[hidden],
+.group-empty-chat[hidden] {
+  display: none !important;
 }
 
 .direct-attach-row {
@@ -11021,7 +11043,8 @@ body.wx-col-resizing * {
 /* WhatsApp Dark */
 :root[data-theme="dark"] .group-chat-stage[data-chat-style="whatsapp"] .group-chat-header,
 :root[data-theme="dark"] .group-chat-stage[data-chat-style="whatsapp"] .group-composer,
-:root[data-theme="dark"] .group-chat-stage[data-chat-style="whatsapp"] .group-mob-member-strip {
+:root[data-theme="dark"] .group-chat-stage[data-chat-style="whatsapp"] .group-mob-member-strip,
+:root[data-theme="dark"] .group-chat-stage[data-chat-style="whatsapp"] .chat-search-bar {
   background: #202c33;
   border-color: #2a3942;
 }
@@ -11101,7 +11124,8 @@ body.wx-col-resizing * {
 /* Telegram Dark */
 :root[data-theme="dark"] .group-chat-stage[data-chat-style="telegram"] .group-chat-header,
 :root[data-theme="dark"] .group-chat-stage[data-chat-style="telegram"] .group-composer,
-:root[data-theme="dark"] .group-chat-stage[data-chat-style="telegram"] .group-mob-member-strip {
+:root[data-theme="dark"] .group-chat-stage[data-chat-style="telegram"] .group-mob-member-strip,
+:root[data-theme="dark"] .group-chat-stage[data-chat-style="telegram"] .chat-search-bar {
   background: #17212b;
   border-color: #24303d;
 }
@@ -11200,7 +11224,8 @@ body.wx-col-resizing * {
 /* LINE Dark */
 :root[data-theme="dark"] .group-chat-stage[data-chat-style="line"] .group-chat-header,
 :root[data-theme="dark"] .group-chat-stage[data-chat-style="line"] .group-composer,
-:root[data-theme="dark"] .group-chat-stage[data-chat-style="line"] .group-mob-member-strip {
+:root[data-theme="dark"] .group-chat-stage[data-chat-style="line"] .group-mob-member-strip,
+:root[data-theme="dark"] .group-chat-stage[data-chat-style="line"] .chat-search-bar {
   background: #1f2023;
   border-color: #32343a;
 }
@@ -11316,7 +11341,8 @@ body.wx-col-resizing * {
   background: #11161d;
 }
 :root[data-theme="dark"] .group-chat-stage[data-chat-style="bbm"] .group-composer,
-:root[data-theme="dark"] .group-chat-stage[data-chat-style="bbm"] .group-mob-member-strip {
+:root[data-theme="dark"] .group-chat-stage[data-chat-style="bbm"] .group-mob-member-strip,
+:root[data-theme="dark"] .group-chat-stage[data-chat-style="bbm"] .chat-search-bar {
   background: #171e27;
   border-color: #263140;
 }
