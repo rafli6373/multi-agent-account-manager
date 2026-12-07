@@ -703,6 +703,7 @@ async fn set_app_theme(
 #[tauri::command]
 async fn set_app_language(
   app: AppHandle,
+  mgr: State<'_, Arc<SessionManager>>,
   webview: tauri::Webview,
   language: String,
 ) -> Result<(), String> {
@@ -715,6 +716,7 @@ async fn set_app_language(
     "zh-CN" => "zh-CN",
     _ => return Err("Unsupported app language".to_string()),
   };
+  mgr.set_app_language(normalized);
 
   #[cfg(desktop)]
   {

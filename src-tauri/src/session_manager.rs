@@ -4983,6 +4983,7 @@ pub struct SessionManager {
   minimize_to_tray: AtomicBool,
   auto_approve: AtomicBool,
   ui_zoom_percent: AtomicU16,
+  app_language: std::sync::atomic::AtomicU8,
   protocol_capture: AtomicBool,
   main_window_focused: AtomicBool,
   notification_seq: std::sync::atomic::AtomicI32,
@@ -5036,6 +5037,7 @@ impl SessionManager {
       minimize_to_tray: AtomicBool::new(initial_minimize),
       auto_approve: AtomicBool::new(initial_auto_approve),
       ui_zoom_percent: AtomicU16::new(initial_ui_zoom),
+      app_language: std::sync::atomic::AtomicU8::new(0),
       protocol_capture: AtomicBool::new(false),
       main_window_focused: AtomicBool::new(true),
       notification_seq: std::sync::atomic::AtomicI32::new(100),
@@ -23022,6 +23024,29 @@ impl SessionManager {
     out_lines.join("\n").chars().take(3000).collect()
   }
 
+  pub fn set_app_language(&self, lang: &str) {
+    let code = match lang {
+      "en" => 1,
+      "id" => 2,
+      _ => 0,
+    };
+    self.app_language.store(code, Ordering::Relaxed);
+  }
+
+  fn current_app_language(&self) -> &'static str {
+    match self.app_language.load(Ordering::Relaxed) {
+      1 => "en",
+      2 => "id",
+      _ => "zh-CN",
+    }
+  }
+
+  fn text_has_cjk(text: &str) -> bool {
+    text
+      .chars()
+      .any(|c| ('\u{4E00}'..='\u{9FFF}').contains(&c) || ('\u{3400}'..='\u{4DBF}').contains(&c))
+  }
+
   async fn build_turn_prompt_for_member(
     &self,
     group_id: &str,
@@ -23033,10 +23058,16 @@ impl SessionManager {
     stage_instruction: Option<&str>,
     hop_depth: u8,
   ) -> Option<(String, String, String, u64)> {
+    let lang = self.current_app_language();
     let locked = self.inner.lock().await;
     let group = locked.store.group_chats.iter().find(|g| g.id == group_id)?;
 
-    let fingerprint = Self::compute_group_knowledge_fingerprint(group, member_key);
+    let mut fingerprint = Self::compute_group_knowledge_fingerprint(group, member_key);
+    if lang == "en" {
+      fingerprint ^= 0x517c_c1b7_2722_0a95;
+    } else if lang == "id" {
+      fingerprint ^= 0x9e37_79b9_7f4a_7c15;
+    }
     let synced_key = (group_id.to_string(), member_key.clone());
     let needs_full_sync = member_key.provider_id.is_external()
       || locked.group_context_synced.get(&synced_key) != Some(&(view_instance_id, fingerprint));
@@ -23087,7 +23118,10 @@ impl SessionManager {
       let mut skill_lines = Vec::new();
       let mut total_chars = 0usize;
       for sk in &enabled_skills {
-        let line = format!("- 《{}》：{}", sk.name.trim(), sk.content.trim());
+        let line = match lang {
+          "id" | "en" => format!("- {}: {}", sk.name.trim(), sk.content.trim()),
+          _ => format!("- 《{}》：{}", sk.name.trim(), sk.content.trim()),
+        };
         let count = line.chars().count();
         if total_chars + count > max_chars && !skill_lines.is_empty() {
           break;
@@ -23106,10 +23140,18 @@ impl SessionManager {
       let mut sys_sections: Vec<String> = Vec::new();
       if needs_full_sync {
         if let Some(role) = my_role {
-          sys_sections.push(format!("请侧重从「{role}」视角回答。"));
+          sys_sections.push(match lang {
+            "id" => format!("Fokus menjawab dari sudut pandang \"{role}\"."),
+            "en" => format!("Focus your answer from the perspective of \"{role}\"."),
+            _ => format!("请侧重从「{role}」视角回答。"),
+          });
         }
         if let Some(ref cue_rp) = cue_agent_role_prompt {
-          sys_sections.push(format!("[角色设定]\n{cue_rp}"));
+          sys_sections.push(match lang {
+            "id" => format!("[Peran]\n{cue_rp}"),
+            "en" => format!("[Role]\n{cue_rp}"),
+            _ => format!("[角色设定]\n{cue_rp}"),
+          });
         }
         if has_shared_ctx {
           let ctx_snip = if is_hark {
@@ -23117,12 +23159,20 @@ impl SessionManager {
           } else {
             Self::sanitize_shared_context_for_prompt(&group.shared_context)
           };
-          sys_sections.push(format!("参考背景：\n{ctx_snip}"));
+          sys_sections.push(match lang {
+            "id" => format!("Konteks referensi:\n{ctx_snip}"),
+            "en" => format!("Reference context:\n{ctx_snip}"),
+            _ => format!("参考背景：\n{ctx_snip}"),
+          });
         }
         if !enabled_skills.is_empty() {
           let skill_lines = format_skill_lines(4000);
           if !skill_lines.is_empty() {
-            sys_sections.push(format!("回答要求：\n{}", skill_lines.join("\n")));
+            sys_sections.push(match lang {
+              "id" => format!("Aturan jawaban:\n{}", skill_lines.join("\n")),
+              "en" => format!("Response guidelines:\n{}", skill_lines.join("\n")),
+              _ => format!("回答要求：\n{}", skill_lines.join("\n")),
+            });
           }
         }
       }
@@ -23137,7 +23187,21 @@ impl SessionManager {
       }
 
       let system_section = sys_sections.join("\n\n");
-      let user_section = format!("问题：\n{clean_question}");
+      let user_section = match lang {
+        "id" => format!(
+          "Pertanyaan (jawab dalam bahasa yang sama dengan pertanyaan pengguna):\n{clean_question}"
+        ),
+        "en" => format!(
+          "Question (reply in the same language as the user's question):\n{clean_question}"
+        ),
+        _ => {
+          if Self::text_has_cjk(&clean_question) {
+            format!("问题：\n{clean_question}")
+          } else {
+            format!("问题（请使用与提问相同的语言回答）：\n{clean_question}")
+          }
+        }
+      };
       let full_prompt = format!("{system_section}\n\n{user_section}");
       return Some((system_section, user_section, full_prompt, fingerprint));
     }
@@ -23163,7 +23227,11 @@ impl SessionManager {
           if snip.is_empty() {
             None
           } else {
-            Some(format!("- 提问: {snip}"))
+            Some(match lang {
+              "id" => format!("- Pertanyaan: {snip}"),
+              "en" => format!("- Question: {snip}"),
+              _ => format!("- 提问: {snip}"),
+            })
           }
         } else {
           let snip = Self::sanitize_history_assistant_text(&m.content)?;
@@ -23172,10 +23240,28 @@ impl SessionManager {
             .as_ref()
             .and_then(|sk| Self::resolve_member_alias_locked(&locked, sk))
             .unwrap_or_else(|| m.sender_name.clone());
-          let label = if is_hark || raw_speaker.contains('@') {
-            "已知参考".to_string()
-          } else {
-            format!("参考（{raw_speaker}）")
+          let label = match lang {
+            "id" => {
+              if is_hark || raw_speaker.contains('@') {
+                "Referensi".to_string()
+              } else {
+                format!("Referensi ({raw_speaker})")
+              }
+            }
+            "en" => {
+              if is_hark || raw_speaker.contains('@') {
+                "Reference".to_string()
+              } else {
+                format!("Reference ({raw_speaker})")
+              }
+            }
+            _ => {
+              if is_hark || raw_speaker.contains('@') {
+                "已知参考".to_string()
+              } else {
+                format!("参考（{raw_speaker}）")
+              }
+            }
           };
           Some(format!("- {label}: {snip}"))
         }
@@ -23192,12 +23278,22 @@ impl SessionManager {
     let mut sys_sections: Vec<String> = Vec::new();
     if needs_full_sync {
       if let Some(role) = my_role {
-        sys_sections.push(format!(
-          "[回答视角偏好]\n请重点从「{role}」视角进行分析与解答。"
-        ));
+        sys_sections.push(match lang {
+          "id" => format!(
+            "[Perspektif Peran]\nFokus analisis dan jawab dari sudut pandang \"{role}\"."
+          ),
+          "en" => format!(
+            "[Role Perspective]\nFocus your analysis and response from the perspective of \"{role}\"."
+          ),
+          _ => format!("[回答视角偏好]\n请重点从「{role}」视角进行分析与解答。"),
+        });
       }
       if let Some(ref cue_rp) = cue_agent_role_prompt {
-        sys_sections.push(format!("[角色设定]\n{cue_rp}"));
+        sys_sections.push(match lang {
+          "id" => format!("[Peran]\n{cue_rp}"),
+          "en" => format!("[Role]\n{cue_rp}"),
+          _ => format!("[角色设定]\n{cue_rp}"),
+        });
       }
       if has_shared_ctx {
         let ctx_snip = if is_hark {
@@ -23205,39 +23301,71 @@ impl SessionManager {
         } else {
           Self::sanitize_shared_context_for_prompt(&group.shared_context)
         };
-        sys_sections.push(format!("[背景资料]\n{ctx_snip}"));
+        sys_sections.push(match lang {
+          "id" => format!("[Konteks Latar Belakang]\n{ctx_snip}"),
+          "en" => format!("[Background Context]\n{ctx_snip}"),
+          _ => format!("[背景资料]\n{ctx_snip}"),
+        });
       }
       if !enabled_skills.is_empty() {
         let skill_lines = format_skill_lines(4000);
         if !skill_lines.is_empty() {
-          sys_sections.push(format!("[输出规范]\n{}", skill_lines.join("\n")));
+          sys_sections.push(match lang {
+            "id" => format!("[Panduan Output]\n{}", skill_lines.join("\n")),
+            "en" => format!("[Output Guidelines]\n{}", skill_lines.join("\n")),
+            _ => format!("[输出规范]\n{}", skill_lines.join("\n")),
+          });
         }
       }
     } else if has_shared_ctx || !enabled_skills.is_empty() || my_role.is_some() {
-      sys_sections.push("（请继续遵循本会话已提供的背景资料与输出规范）".to_string());
+      sys_sections.push(
+        match lang {
+          "id" => "(Tetap ikuti konteks latar belakang dan panduan output yang sudah diberikan pada sesi ini.)",
+          "en" => "(Continue following the background context and output guidelines provided in this session.)",
+          _ => "（请继续遵循本会话已提供的背景资料与输出规范）",
+        }
+        .to_string(),
+      );
     }
 
     if let Some(stage_inst) = stage_clean {
-      sys_sections.push(format!("[阶段要求]\n{stage_inst}"));
+      sys_sections.push(match lang {
+        "id" => format!("[Instruksi Tahap]\n{stage_inst}"),
+        "en" => format!("[Stage Instructions]\n{stage_inst}"),
+        _ => format!("[阶段要求]\n{stage_inst}"),
+      });
     }
 
     let mut user_sections: Vec<String> = Vec::new();
     if !history_lines.is_empty() {
-      user_sections.push(format!("[上文纪要]\n{}", history_lines.join("\n")));
+      user_sections.push(match lang {
+        "id" => format!("[Ringkasan Sebelumnya]\n{}", history_lines.join("\n")),
+        "en" => format!("[Previous Summary]\n{}", history_lines.join("\n")),
+        _ => format!("[上文纪要]\n{}", history_lines.join("\n")),
+      });
     }
 
     if is_a2a_active {
+      let sep = if lang == "zh-CN" { "、" } else { ", " };
       let other_names = group
         .members
         .iter()
         .filter(|m| *m != member_key)
         .filter_map(|m| Self::resolve_member_alias_locked(&locked, m))
         .collect::<Vec<_>>()
-        .join("、");
+        .join(sep);
       if !other_names.is_empty() {
-        user_sections.push(format!(
-          "[接力标记说明]\n如需补充复核，可在回答末尾附上 @标记（可选：{other_names}）；无需接力则不要写 @。"
-        ));
+        user_sections.push(match lang {
+          "id" => format!(
+            "[Instruksi Estafet]\nJika perlu tinjauan atau bantuan tambahan dari anggota lain, tambahkan @Nama di akhir jawaban (pilihan: {other_names}); jika tidak perlu estafet, jangan tulis @."
+          ),
+          "en" => format!(
+            "[Relay Instructions]\nIf additional review or help is needed, append @Name at the end of your reply (options: {other_names}); otherwise do not write @."
+          ),
+          _ => format!(
+            "[接力标记说明]\n如需补充复核，可在回答末尾附上 @标记（可选：{other_names}）；无需接力则不要写 @。"
+          ),
+        });
       }
     }
 
@@ -23250,10 +23378,29 @@ impl SessionManager {
       ));
     }
 
-    user_sections.push(format!(
-      "[当前问题]\n{}\n（请直接回答「当前问题」，不要复述上方方括号标题）",
-      clean_question
-    ));
+    user_sections.push(match lang {
+      "id" => format!(
+        "[Pertanyaan Saat Ini]\n{}\n(Jawab langsung \"Pertanyaan Saat Ini\" dalam bahasa yang sama dengan pertanyaan pengguna, tanpa mengulang judul dalam tanda kurung siku di atas.)",
+        clean_question
+      ),
+      "en" => format!(
+        "[Current Question]\n{}\n(Answer \"Current Question\" directly in the same language as the user's question, without repeating the bracketed section headers above.)",
+        clean_question
+      ),
+      _ => {
+        if Self::text_has_cjk(&clean_question) {
+          format!(
+            "[当前问题]\n{}\n（请直接回答「当前问题」，不要复述上方方括号标题）",
+            clean_question
+          )
+        } else {
+          format!(
+            "[当前问题]\n{}\n（请直接回答「当前问题」，务必使用与用户提问相同的语言回答，不要复述上方方括号标题）",
+            clean_question
+          )
+        }
+      }
+    });
 
     let system_section = sys_sections.join("\n\n");
     let user_section = user_sections.join("\n\n");
@@ -24897,6 +25044,7 @@ impl SessionManager {
     upload_attachments: Arc<Vec<crate::protocol_client::DirectUploadAttachment>>,
   ) {
     let start_gen = self.current_group_cancel_gen(&group_id);
+    let lang = self.current_app_language();
     let mut completed: Vec<(String, String)> = Vec::new();
     for (pos, (idx, member_key, msg_id, stage_label, auto_ch)) in jobs.iter().enumerate() {
       if self.current_group_cancel_gen(&group_id) != start_gen {
@@ -24904,11 +25052,30 @@ impl SessionManager {
       }
       let is_hark = member_key.provider_id.is_hark();
       let is_external = member_key.provider_id.is_external();
+      let is_final = stage_label.as_deref() == Some("综合定稿");
       let (stage_inst, fallback_stage_inst, attachment) = if *idx == 0 {
-        let s = if is_hark {
-          "请针对「当前问题」给出清晰完整的初始方案与关键依据，请直接在回复正文完整输出内容，不要省略。".to_string()
-        } else {
-          "请针对「当前问题」给出清晰完整的初始方案与关键依据。".to_string()
+        let s = match lang {
+          "id" => {
+            if is_hark {
+              "Berikan draf awal yang jelas dan lengkap beserta alasan utamanya untuk \"Pertanyaan Saat Ini\" dalam bahasa yang sama dengan pertanyaan pengguna. Tulis jawaban lengkap langsung di isi balasan tanpa diringkas.".to_string()
+            } else {
+              "Berikan draf awal yang jelas dan lengkap beserta alasan utamanya untuk \"Pertanyaan Saat Ini\" dalam bahasa yang sama dengan pertanyaan pengguna.".to_string()
+            }
+          }
+          "en" => {
+            if is_hark {
+              "Provide a clear, complete initial proposal with key rationale for \"Current Question\" in the same language as the user's question. Output the full answer directly in the reply without omitting details.".to_string()
+            } else {
+              "Provide a clear, complete initial proposal with key rationale for \"Current Question\" in the same language as the user's question.".to_string()
+            }
+          }
+          _ => {
+            if is_hark {
+              "请针对「当前问题」给出清晰完整的初始方案与关键依据，请直接在回复正文完整输出内容，不要省略。".to_string()
+            } else {
+              "请针对「当前问题」给出清晰完整的初始方案与关键依据。".to_string()
+            }
+          }
         };
         (s, None, None)
       } else {
@@ -24916,12 +25083,34 @@ impl SessionManager {
           .iter()
           .enumerate()
           .map(|(i, (speaker, text))| {
-            let clean_label = if is_hark {
-              format!("草稿要点{}", i + 1)
-            } else if speaker.contains('@') {
-              format!("阶段{}初稿", i + 1)
-            } else {
-              format!("前稿（{speaker}）")
+            let clean_label = match lang {
+              "id" => {
+                if is_hark {
+                  format!("Poin draf {}", i + 1)
+                } else if speaker.contains('@') {
+                  format!("Draf tahap {}", i + 1)
+                } else {
+                  format!("Draf sebelumnya ({speaker})")
+                }
+              }
+              "en" => {
+                if is_hark {
+                  format!("Draft points {}", i + 1)
+                } else if speaker.contains('@') {
+                  format!("Stage {} draft", i + 1)
+                } else {
+                  format!("Previous draft ({speaker})")
+                }
+              }
+              _ => {
+                if is_hark {
+                  format!("草稿要点{}", i + 1)
+                } else if speaker.contains('@') {
+                  format!("阶段{}初稿", i + 1)
+                } else {
+                  format!("前稿（{speaker}）")
+                }
+              }
             };
             format!("### {clean_label}\n{}", text.trim())
           })
@@ -24929,20 +25118,66 @@ impl SessionManager {
           .join("\n\n");
 
         let format_with_body = |body: &str| -> String {
-          if is_hark {
-            if stage_label.as_deref() == Some("综合定稿") {
-              format!(
-                "请结合以下待完善方案与修改建议，为我整理输出最终可直接落地的完整结论，请直接在回复正文完整输出内容，不要省略：\n{body}"
-              )
-            } else {
-              format!(
-                "以下是一份待完善的方案要点，请直接为我指出其中的漏洞、边界风险与遗漏并给出具体修改建议，请直接在回复正文完整输出内容，不要省略：\n{body}"
-              )
+          match lang {
+            "id" => {
+              if is_hark {
+                if is_final {
+                  format!(
+                    "Gabungkan draf dan saran tinjauan berikut untuk menyusun kesimpulan akhir yang lengkap dan langsung bisa diterapkan. Selalu jawab dalam bahasa yang sama dengan pertanyaan pengguna dan tulis isi lengkap secara langsung:\n{body}"
+                  )
+                } else {
+                  format!(
+                    "Berikut poin draf yang perlu disempurnakan. Tunjukkan celah, risiko batasan, dan hal yang terlewat lalu berikan saran perbaikan yang konkret. Selalu jawab dalam bahasa yang sama dengan pertanyaan pengguna dan tulis isi lengkap secara langsung:\n{body}"
+                  )
+                }
+              } else if is_final {
+                format!(
+                  "Gabungkan draf awal dan masukan tinjauan berikut menjadi kesimpulan akhir yang lengkap dan siap diterapkan. Selalu jawab dalam bahasa yang sama dengan pertanyaan pengguna:\n{body}"
+                )
+              } else {
+                format!(
+                  "Tinjau draf awal berikut untuk menemukan celah, risiko batasan, dan hal yang terlewat, lalu berikan saran perbaikan yang konkret. Selalu jawab dalam bahasa yang sama dengan pertanyaan pengguna:\n{body}"
+                )
+              }
             }
-          } else if stage_label.as_deref() == Some("综合定稿") {
-            format!("请结合以下初稿与审阅意见，整合输出最终可直接落地的完整结论：\n{body}")
-          } else {
-            format!("请检查以下初稿中的漏洞、边界风险与遗漏，并给出具体修正建议：\n{body}")
+            "en" => {
+              if is_hark {
+                if is_final {
+                  format!(
+                    "Synthesize the draft and review feedback below into a complete, actionable final conclusion. Always reply in the same language as the user's question and output the full response directly:\n{body}"
+                  )
+                } else {
+                  format!(
+                    "Review the draft points below, identify gaps, edge-case risks, and omissions, and provide concrete revision suggestions. Always reply in the same language as the user's question and output the full response directly:\n{body}"
+                  )
+                }
+              } else if is_final {
+                format!(
+                  "Combine the initial draft and review feedback below into a complete, actionable final conclusion. Always reply in the same language as the user's question:\n{body}"
+                )
+              } else {
+                format!(
+                  "Review the initial draft below for gaps, edge-case risks, and omissions, and provide concrete revision suggestions. Always reply in the same language as the user's question:\n{body}"
+                )
+              }
+            }
+            _ => {
+              if is_hark {
+                if is_final {
+                  format!(
+                    "请结合以下待完善方案与修改建议，为我整理输出最终可直接落地的完整结论，请直接在回复正文完整输出内容，不要省略：\n{body}"
+                  )
+                } else {
+                  format!(
+                    "以下是一份待完善的方案要点，请直接为我指出其中的漏洞、边界风险与遗漏并给出具体修改建议，请直接在回复正文完整输出内容，不要省略：\n{body}"
+                  )
+                }
+              } else if is_final {
+                format!("请结合以下初稿与审阅意见，整合输出最终可直接落地的完整结论：\n{body}")
+              } else {
+                format!("请检查以下初稿中的漏洞、边界风险与遗漏，并给出具体修正建议：\n{body}")
+              }
+            }
           }
         };
 
@@ -24951,31 +25186,61 @@ impl SessionManager {
           (format_with_body(&full_prev_summary), None, None)
         } else {
           let filename = format!("review-stage-{pos}.md");
-          let attachment_note = if is_hark {
-            if stage_label.as_deref() == Some("综合定稿") {
-              format!(
-                "请完整阅读我附带的 `{filename}` 文档（内含前期方案与修改建议），为我整理输出最终可直接落地的完整结论，请直接在回复正文完整输出内容，不要省略。"
-              )
-            } else {
-              format!(
-                "请完整阅读我附带的 `{filename}` 文档（内含待完善的方案要点），直接为我指出其中的漏洞、边界风险与遗漏并给出具体修改建议，请直接在回复正文完整输出内容，不要省略。"
-              )
+          let attachment_note = match lang {
+            "id" => {
+              if is_final {
+                format!(
+                  "Baca seluruh dokumen lampiran `{filename}` (berisi draf awal dan masukan tinjauan), lalu susun kesimpulan akhir yang lengkap dan siap diterapkan dalam bahasa yang sama dengan pertanyaan pengguna."
+                )
+              } else {
+                format!(
+                  "Baca seluruh dokumen lampiran `{filename}` (berisi draf awal), tunjukkan celah, risiko batasan, dan hal yang terlewat, lalu berikan saran perbaikan yang konkret dalam bahasa yang sama dengan pertanyaan pengguna."
+                )
+              }
             }
-          } else if stage_label.as_deref() == Some("综合定稿") {
-            format!(
-              "请完整阅读附件 `{filename}` 中的初稿与审阅意见，整合输出最终可直接落地的完整结论。"
-            )
-          } else {
-            format!(
-              "请完整阅读附件 `{filename}` 中的前期方案内容，检查其中的漏洞、边界风险与遗漏，并给出具体修正建议。"
-            )
+            "en" => {
+              if is_final {
+                format!(
+                  "Read the attached `{filename}` document in full (containing the draft and review feedback), then synthesize a complete, actionable final conclusion in the same language as the user's question."
+                )
+              } else {
+                format!(
+                  "Read the attached `{filename}` document in full (containing the prior draft), identify gaps, edge-case risks, and omissions, and provide concrete revision suggestions in the same language as the user's question."
+                )
+              }
+            }
+            _ => {
+              if is_hark {
+                if is_final {
+                  format!(
+                    "请完整阅读我附带的 `{filename}` 文档（内含前期方案与修改建议），为我整理输出最终可直接落地的完整结论，请直接在回复正文完整输出内容，不要省略。"
+                  )
+                } else {
+                  format!(
+                    "请完整阅读我附带的 `{filename}` 文档（内含待完善的方案要点），直接为我指出其中的漏洞、边界风险与遗漏并给出具体修改建议，请直接在回复正文完整输出内容，不要省略。"
+                  )
+                }
+              } else if is_final {
+                format!(
+                  "请完整阅读附件 `{filename}` 中的初稿与审阅意见，整合输出最终可直接落地的完整结论。"
+                )
+              } else {
+                format!(
+                  "请完整阅读附件 `{filename}` 中的前期方案内容，检查其中的漏洞、边界风险与遗漏，并给出具体修正建议。"
+                )
+              }
+            }
           };
           let truncated_body: String = full_prev_summary
             .chars()
             .take(REVIEW_FALLBACK_CHAR_LIMIT)
             .collect();
           let fallback_body = if char_count > REVIEW_FALLBACK_CHAR_LIMIT {
-            format!("{truncated_body}\n...(后续超长内容已略)")
+            match lang {
+              "id" => format!("{truncated_body}\n...(bagian lanjutan dipotong karena terlalu panjang)"),
+              "en" => format!("{truncated_body}\n...(remaining content truncated due to length)"),
+              _ => format!("{truncated_body}\n...(后续超长内容已略)"),
+            }
           } else {
             truncated_body
           };
@@ -25019,6 +25284,11 @@ impl SessionManager {
         if self.current_group_cancel_gen(&group_id) != start_gen {
           break;
         }
+        let abort_msg = match lang {
+          "id" => "Tahap tinjauan sebelumnya gagal selesai; tahap berikutnya dibatalkan.",
+          "en" => "Previous review stage did not complete; remaining stages aborted.",
+          _ => "前序评审阶段未完成，已中止后续流程",
+        };
         for (_, _, rem_msg_id, _, _) in &jobs[pos + 1..] {
           self
             .update_group_message_state(
@@ -25027,7 +25297,7 @@ impl SessionManager {
               rem_msg_id,
               GroupReplyStatus::Error,
               None,
-              Some(Some("前序评审阶段未完成，已中止后续流程".to_string())),
+              Some(Some(abort_msg.to_string())),
               true,
             )
             .await;
@@ -25052,8 +25322,13 @@ impl SessionManager {
   ) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>> {
     Box::pin(async move {
     let start_gen = self.current_group_cancel_gen(&group_id);
+    let lang = self.current_app_language();
     let stage_hint = if hop_depth > 0 {
-      Some(format!("A2A 接力第 {hop_depth} 跳"))
+      Some(match lang {
+        "id" => format!("Estafet A2A lompatan ke-{hop_depth}"),
+        "en" => format!("A2A Relay hop #{hop_depth}"),
+        _ => format!("A2A 接力第 {hop_depth} 跳"),
+      })
     } else {
       None
     };
@@ -25167,9 +25442,15 @@ impl SessionManager {
 
       let ts = now_ms();
       let snippet: String = reply_text.trim().chars().take(600).collect();
-      let relay_prompt = format!(
-        "请接力回应上一跳「{speaker_alias}」的协作结果：\n{snippet}"
-      );
+      let relay_prompt = match lang {
+        "id" => format!(
+          "Lanjutkan estafet dengan menanggapi hasil kolaborasi sebelumnya dari \"{speaker_alias}\" (jawab dalam bahasa yang sama dengan pertanyaan pengguna):\n{snippet}"
+        ),
+        "en" => format!(
+          "Continue the relay by responding to the previous collaboration output from \"{speaker_alias}\" (reply in the same language as the user's question):\n{snippet}"
+        ),
+        _ => format!("请接力回应上一跳「{speaker_alias}」的协作结果：\n{snippet}"),
+      };
       let mut spawned = Vec::with_capacity(next_targets.len());
       for (offset, target_key) in next_targets.into_iter().enumerate() {
         let alias = Self::resolve_member_alias_locked(&locked, &target_key)

@@ -9155,8 +9155,17 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
               : msg.status === "error"
                 ? `<span class="group-status-pill err">${tHtml("发送受阻")}</span>`
                 : "";
+    const formatStageLabel = (raw: string): string => {
+      const trimmed = raw.trim();
+      if (trimmed === "方案初稿") return t("方案初稿");
+      if (trimmed === "交叉评审") return t("交叉评审");
+      if (trimmed === "综合定稿") return t("综合定稿");
+      const relayMatch = trimmed.match(/^A2A\s*接力\s*#(\d+)$/);
+      if (relayMatch) return t("A2A 接力 #{0}", relayMatch[1]);
+      return t(trimmed);
+    };
     const stagePill = msg.stageLabel
-      ? `<span class="group-stage-pill">${escapeHtml(msg.stageLabel)}</span>`
+      ? `<span class="group-stage-pill">${escapeHtml(formatStageLabel(msg.stageLabel))}</span>`
       : "";
 
     const mediaItems = msg.media ?? [];
