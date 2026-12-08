@@ -9062,7 +9062,7 @@ body,
   color: var(--wx-text);
 }
 
-/* Mobile shell (.wx-mobile) */
+/* Shell mobile (.wx-mobile) */
 .wx-mobile {
   --wx-mob-bg: #f3f6fa;
   --wx-mob-bar: #ffffff;
@@ -9263,7 +9263,7 @@ body,
   color: var(--wx-mob-muted);
 }
 
-/* 微信底部导航栏 */
+/* Bilah navigasi bawah mobile */
 .wx-mobile .mobile-bottom-nav {
   background: var(--wx-mob-composer-bg);
   border-top: 1px solid var(--wx-mob-divider);
@@ -9282,7 +9282,7 @@ body,
   font-weight: 600;
 }
 
-/* 微信联系人页 & 我的页分组块 */
+/* Blok grup halaman kontak dan profil */
 .wx-mobile .qq-group-list {
   padding: 0 0 18px;
   gap: 8px;
@@ -9379,7 +9379,7 @@ body,
   background: var(--wx-mob-hover);
 }
 
-/* 微信移动端聊天页（单聊 & 群聊） */
+/* Halaman obrolan mobile (pribadi dan grup) */
 .wx-mobile .wx-mob-chat-header,
 .wx-mobile .wx-mob-group-header {
   background: var(--wx-mob-bar);
@@ -10287,7 +10287,7 @@ body.wx-col-resizing * {
 }
 
 
-/* === Group Chat Enhancements (Stop, Attachments, Compare/Judge, Reply/Quote, Side-by-Side, Topics, Team Presets) === */
+/* Peningkatan obrolan grup: hentikan, lampiran, bandingkan, kutip, topik, preset tim */
 .group-compare-grid {
   display: grid;
   gap: 12px;
@@ -10478,14 +10478,14 @@ body.wx-col-resizing * {
   color: var(--wx-text-sub, var(--text-sub));
 }
 
-/* Group avatar, wallpaper, adaptive UX, and messenger skins */
+/* Avatar grup, wallpaper, tata letak adaptif, dan gaya tampilan aplikasi */
 
 .group-chat-stage {
   container-type: inline-size;
   container-name: groupstage;
 }
 
-/* Custom Group Profile Photo Avatar across sidebar, header, and modals */
+/* Foto profil grup kustom di sidebar, header, dan modal */
 .wx-group-photo-avatar {
   width: 100%;
   height: 100%;
@@ -10534,7 +10534,7 @@ body.wx-col-resizing * {
   border-radius: 12px;
 }
 
-/* Group Profile Photo & Wallpaper Controls in Modals */
+/* Kontrol foto profil grup dan wallpaper di modal */
 .group-profile-editor-row {
   display: flex;
   align-items: center;
@@ -10599,7 +10599,7 @@ body.wx-col-resizing * {
   min-width: 28px;
 }
 
-/* Header Avatar & Live Subtitle */
+/* Avatar header dan subjudul status aktif */
 .group-header-avatar-slot {
   flex-shrink: 0;
   display: inline-flex;
@@ -10624,7 +10624,7 @@ body.wx-col-resizing * {
   font-weight: 500;
 }
 
-/* Android Single-Row Member Filter Strip (>= 4 members) */
+/* Strip filter anggota satu baris untuk Android saat anggota 4 atau lebih */
 .group-mob-member-strip {
   display: flex;
   align-items: center;
@@ -10675,7 +10675,7 @@ body.wx-col-resizing * {
   background: #ffffff;
 }
 
-/* 8-Color Accessible Member Identity Palette (Light & Dark) */
+/* Palet 8 warna identitas anggota untuk tema terang dan gelap */
 [data-member-color="0"] { --member-accent: #0284c7; }
 [data-member-color="1"] { --member-accent: #7c3aed; }
 [data-member-color="2"] { --member-accent: #d97706; }
@@ -10714,7 +10714,7 @@ body.wx-col-resizing * {
   color: var(--text-sub);
 }
 
-/* Wallpaper Wrapper & Scroll-to-Bottom Button */
+/* Pembungkus wallpaper dan tombol gulir ke bawah */
 .group-messages-wrap {
   position: relative;
   flex: 1;
@@ -10795,7 +10795,7 @@ body.wx-col-resizing * {
   display: none;
 }
 
-/* In-Bubble Action Footer (Touch-Safe, Zero Clipping on Wide Bubbles & Android) */
+/* Footer aksi di dalam gelembung agar tetap nyaman disentuh tanpa terpotong */
 .group-bubble-row {
   display: flex;
   align-items: flex-end;
@@ -10874,7 +10874,7 @@ body.wx-col-resizing * {
   background: rgba(255, 255, 255, 0.18);
 }
 
-/* Compact single-row mobile composer strip for workflow mode and @targets */
+/* Strip kontrol composer mobile satu baris untuk mode kerja dan target @ */
 .mob-composer-controls-strip {
   display: flex;
   align-items: center;
@@ -10946,7 +10946,7 @@ body.wx-col-resizing * {
   align-self: flex-end;
 }
 
-/* BBM Classic [R] / [D] Status Badges */
+/* Lencana status [R] dan [D] khas BBM */
 .group-bbm-badge {
   display: inline-flex;
   align-items: center;
@@ -10974,7 +10974,7 @@ body.wx-col-resizing * {
   margin-bottom: 6px;
 }
 
-/* Reply/Quote Blockquote Card inside messages */
+/* Kartu kutipan balasan di dalam pesan */
 .group-msg-text blockquote {
   margin: 0 0 6px;
   padding: 5px 9px;
@@ -10991,7 +10991,7 @@ body.wx-col-resizing * {
   opacity: 0.92;
 }
 
-/* Auto-growing composer input (Modern Web Guidance) */
+/* Input composer yang melebar otomatis mengikuti isi */
 .group-chat-input {
   field-sizing: content;
   width: auto;
@@ -11002,7 +11002,7 @@ body.wx-col-resizing * {
   max-block-size: 136px;
 }
 
-/* Mobile 2-row spacious composer so textarea is never squished on 360-420px phones */
+/* Composer mobile dua baris agar textarea lega di layar 360 sampai 420px */
 :root[data-platform="android"] .group-input-row,
 :root[data-platform="ios"] .group-input-row {
   flex-wrap: wrap;
@@ -11046,7 +11046,7 @@ body.wx-col-resizing * {
   }
 }
 
-/* Adaptive container query for Desktop Side-by-Side Compare Grid & narrow stage when Detail drawer is open */
+/* Container query adaptif untuk tampilan bandingkan desktop dan area sempit saat panel detail terbuka */
 @container groupstage (inline-size < 740px) {
   .wx-group-header #group-layout-toggle-btn span,
   .wx-group-header #group-topics-toggle-btn span {
@@ -11135,7 +11135,7 @@ body.wx-col-resizing * {
   }
 }
 
-/* Touch targets on Android / coarse pointer (R-03) and Tablet intermediate state */
+/* Target sentuh minimum Android dan tata letak menengah tablet */
 @media (min-width: 600px) and (max-width: 1024px) {
   .desktop-shell.wx-desktop .wx-rail:not(.is-collapsed) {
     width: 56px !important;
@@ -11229,7 +11229,7 @@ body.wx-col-resizing * {
   }
 }
 
-/* Messenger skin 1: WhatsApp */
+/* Gaya aplikasi 1: WhatsApp */
 :root[data-chat-style="whatsapp"] {
   --primary: #007a62;
   --primary-hover: #006652;
@@ -11359,7 +11359,7 @@ body.wx-col-resizing * {
   background: #006652;
 }
 
-/* WhatsApp Dark */
+/* WhatsApp gelap */
 :root[data-theme="dark"][data-chat-style="whatsapp"] {
   --primary: #008069;
   --primary-hover: #006e5a;
@@ -11466,7 +11466,7 @@ body.wx-col-resizing * {
   color: #ffffff;
 }
 
-/* Messenger skin 2: Telegram */
+/* Gaya aplikasi 2: Telegram */
 :root[data-chat-style="telegram"] {
   --primary: #1c73cc;
   --primary-hover: #155ea8;
@@ -11588,7 +11588,7 @@ body.wx-col-resizing * {
   border-radius: 999px;
 }
 
-/* Telegram Dark */
+/* Telegram gelap */
 :root[data-theme="dark"][data-chat-style="telegram"] {
   --primary: #2574c4;
   --primary-hover: #1e62a8;
@@ -11694,7 +11694,7 @@ body.wx-col-resizing * {
   color: #ffffff;
 }
 
-/* Messenger skin 3: LINE */
+/* Gaya aplikasi 3: LINE */
 :root[data-chat-style="line"] {
   --primary: #048238;
   --primary-hover: #036c2e;
@@ -11831,7 +11831,7 @@ body.wx-col-resizing * {
   background: #036c2e;
 }
 
-/* LINE Dark */
+/* LINE gelap */
 :root[data-theme="dark"][data-chat-style="line"] {
   --primary: #22c55e;
   --primary-hover: #16a34a;
@@ -11943,7 +11943,7 @@ body.wx-col-resizing * {
   background: #052210;
 }
 
-/* Messenger skin 4: BBM (BlackBerry Messenger) */
+/* Gaya aplikasi 4: BBM */
 :root[data-chat-style="bbm"] {
   --primary: #0069ad;
   --primary-hover: #00578f;
@@ -12157,7 +12157,7 @@ body.wx-col-resizing * {
   background: #00578f;
 }
 
-/* BBM Dark */
+/* BBM gelap */
 :root[data-theme="dark"][data-chat-style="bbm"] {
   --primary: #196ea8;
   --primary-hover: #145b8c;
@@ -12276,7 +12276,7 @@ body.wx-col-resizing * {
   color: #ffffff;
 }
 
-/* Reduced motion support (R-39) */
+/* Pengurangan gerak saat preferensi reduced motion aktif */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

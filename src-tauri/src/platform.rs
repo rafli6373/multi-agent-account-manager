@@ -35,7 +35,7 @@ pub fn current_platform_name() -> &'static str {
 pub fn open_external_browser(url: &str) -> Result<(), String> {
   let clean = url.trim();
   if clean.is_empty() {
-    return Err("目标链接为空".to_string());
+    return Err("Tautan tujuan kosong".to_string());
   }
   #[cfg(target_os = "macos")]
   {
@@ -62,15 +62,15 @@ pub fn open_external_browser(url: &str) -> Result<(), String> {
         }
         let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
         return Err(if err.is_empty() {
-          format!("打开系统浏览器失败 (exit {})", o.status)
+          format!("Gagal membuka browser sistem (exit {})", o.status)
         } else {
-          format!("打开系统浏览器失败: {err}")
+          format!("Gagal membuka browser sistem: {err}")
         });
       }
       Err(_) => {}
     }
   }
-  open::that_detached(clean).map_err(|e| format!("打开系统浏览器失败: {e}"))
+  open::that_detached(clean).map_err(|e| format!("Gagal membuka browser sistem: {e}"))
 }
 
 pub const SUPPORTS_ACCOUNT_PROXY: bool = true;
@@ -81,7 +81,7 @@ pub fn parse_account_timezone(raw: &str) -> Result<Option<String>, String> {
     return Ok(None);
   }
   let invalid = || {
-    "时区格式无效，请使用 IANA 时区名称（例如 America/New_York、Asia/Tokyo）".to_string()
+    "Format zona waktu tidak valid, gunakan nama zona waktu IANA (misalnya America/New_York, Asia/Tokyo)".to_string()
   };
   if trimmed.len() > 64
     || !trimmed
@@ -367,9 +367,9 @@ pub fn parse_account_proxy(raw: &str) -> Result<Option<url::Url>, String> {
     return Ok(None);
   }
   if !SUPPORTS_ACCOUNT_PROXY {
-    return Err("当前平台不支持账号代理".to_string());
+    return Err("Platform saat ini tidak mendukung proxy akun".to_string());
   }
-  let invalid = || "请输入有效的代理地址（http:// 或 socks5://，支持 user:pass@主机:端口）".to_string();
+  let invalid = || "Masukkan alamat proxy yang valid (http:// atau socks5://, mendukung user:pass@host:port)".to_string();
   if raw.bytes().any(|byte| byte.is_ascii_whitespace()) {
     return Err(invalid());
   }
@@ -549,7 +549,7 @@ fn check_windows_proxy_arguments(args: &str, source: &str) -> Result<(), String>
   let mut count = 0;
   let argv = unsafe { CommandLineToArgvW(&command, &mut count) };
   if argv.is_null() {
-    return Err(format!("无法核对 Windows WebView2 启动参数（{source}），已阻止打开账号"));
+    return Err(format!("Tidak dapat memverifikasi parameter startup Windows WebView2 ({source}), pembukaan akun diblokir"));
   }
   let conflicts = unsafe { std::slice::from_raw_parts(argv, count as usize) }
     .iter()
@@ -568,7 +568,7 @@ fn check_windows_proxy_arguments(args: &str, source: &str) -> Result<(), String>
   unsafe { LocalFree(Some(HLOCAL(argv.cast()))) };
   if conflicts {
     return Err(format!(
-      "Windows WebView2 启动参数（{source}）可能覆盖账号代理，已阻止打开账号"
+      "Parameter startup Windows WebView2 ({source}) berpotensi menimpa proxy akun, pembukaan akun diblokir"
     ));
   }
   Ok(())
@@ -597,8 +597,8 @@ fn check_windows_proxy_overrides(app_id: &str) -> Result<(), String> {
     }
   }
 
-  let exe = std::env::current_exe().map_err(|err| format!("无法核对 Windows 应用名称: {err}"))?;
-  let exe_name = exe.file_name().ok_or_else(|| "无法核对 Windows 应用名称".to_string())?;
+  let exe = std::env::current_exe().map_err(|err| format!("Tidak dapat memverifikasi nama aplikasi Windows: {err}"))?;
+  let exe_name = exe.file_name().ok_or_else(|| "Tidak dapat memverifikasi nama aplikasi Windows".to_string())?;
   let explicit_id = unsafe { GetCurrentProcessExplicitAppUserModelID() }
     .ok()
     .map(|id| HSTRING::from(webview2_com::take_pwstr(id)));
@@ -625,7 +625,7 @@ fn check_windows_proxy_overrides(app_id: &str) -> Result<(), String> {
       let source = format!("{hive}\\{POLICY_KEY}\\{name}");
       result
         .ok()
-        .map_err(|err| format!("无法核对 Windows WebView2 启动参数（{source}）: {err}"))?;
+        .map_err(|err| format!("Tidak dapat memverifikasi parameter startup Windows WebView2 ({source}): {err}"))?;
       let args = String::from_utf16_lossy(&buffer[..size as usize / size_of::<u16>()]);
       check_windows_proxy_arguments(args.trim_end_matches('\0'), &source)?;
     }
@@ -702,11 +702,11 @@ pub async fn on_windows_navigation_completed(
       });
       let _ = sender.send(result);
     })
-    .map_err(|err| format!("访问 Windows WebView2 失败: {err}"))?;
+    .map_err(|err| format!("Gagal mengakses Windows WebView2: {err}"))?;
   receiver
     .await
-    .map_err(|_| "注册 Windows WebView2 导航事件中断".to_string())?
-    .map_err(|err| format!("注册 Windows WebView2 导航事件失败: {err}"))
+    .map_err(|_| "Pendaftaran event navigasi Windows WebView2 terputus".to_string())?
+    .map_err(|err| format!("Gagal mendaftarkan event navigasi Windows WebView2: {err}"))
 }
 
 #[cfg(target_os = "macos")]
@@ -743,10 +743,10 @@ pub async fn configure_desktop_proxy(
       let result = apply_macos_proxy_to_wkwebview(view, resolved_proxy.as_ref());
       let _ = sender.send(result);
     })
-    .map_err(|err| format!("访问 macOS WebView 失败: {err}"))?;
+    .map_err(|err| format!("Gagal mengakses macOS WebView: {err}"))?;
   receiver
     .await
-    .map_err(|_| "macOS 账号代理配置中断".to_string())?
+    .map_err(|_| "Konfigurasi proxy akun macOS terputus".to_string())?
 }
 
 #[cfg(target_os = "macos")]
@@ -885,7 +885,7 @@ mod macos_nav_delegate {
     view: &WKWebView,
     on_failed: impl Fn() + Send + 'static,
   ) -> Result<(), String> {
-    let mtm = MainThreadMarker::new().ok_or_else(|| "当前不在 macOS 主线程".to_string())?;
+    let mtm = MainThreadMarker::new().ok_or_else(|| "Tidak berada di main thread macOS".to_string())?;
     let prev: Option<Retained<AnyObject>> = msg_send![view, navigationDelegate];
     let inner = prev.as_deref().map(Weak::new);
     let allocated = mtm.alloc::<MaamNavigationDelegateProxy>();
@@ -981,10 +981,10 @@ pub async fn on_macos_navigation_failed(
       let result = macos_nav_delegate::attach_macos_nav_failed_delegate(view, on_failed);
       let _ = sender.send(result);
     })
-    .map_err(|err| format!("访问 macOS WebView 失败: {err}"))?;
+    .map_err(|err| format!("Gagal mengakses macOS WebView: {err}"))?;
   receiver
     .await
-    .map_err(|_| "注册 macOS WebView 导航失败回调中断".to_string())?
+    .map_err(|_| "Pendaftaran callback kegagalan navigasi macOS WebView terputus".to_string())?
 }
 
 #[cfg(target_os = "macos")]
@@ -1005,17 +1005,17 @@ fn create_http_connect_proxy(
     fn nw_proxy_config_set_failover_allowed(proxy: *const NSObject, allowed: bool);
   }
 
-  let host = url.host_str().ok_or_else(|| "缺少代理主机".to_string())?;
+  let host = url.host_str().ok_or_else(|| "Host proxy tidak ditemukan".to_string())?;
   let port = url
     .port_or_known_default()
-    .ok_or_else(|| "缺少代理端口".to_string())?;
-  let host = CString::new(host.trim_matches(['[', ']'])).map_err(|_| "代理主机无效".to_string())?;
-  let port = CString::new(port.to_string()).map_err(|_| "代理端口无效".to_string())?;
+    .ok_or_else(|| "Port proxy tidak ditemukan".to_string())?;
+  let host = CString::new(host.trim_matches(['[', ']'])).map_err(|_| "Host proxy tidak valid".to_string())?;
+  let port = CString::new(port.to_string()).map_err(|_| "Port proxy tidak valid".to_string())?;
   unsafe {
     let endpoint = Retained::from_raw(nw_endpoint_create_host(host.as_ptr(), port.as_ptr()))
-      .ok_or_else(|| "无法创建代理端点".to_string())?;
+      .ok_or_else(|| "Gagal membuat endpoint proxy".to_string())?;
     let proxy = Retained::from_raw(nw_proxy_config_create_http_connect(&*endpoint, std::ptr::null()))
-      .ok_or_else(|| "无法创建 HTTP CONNECT 代理配置".to_string())?;
+      .ok_or_else(|| "Gagal membuat konfigurasi proxy HTTP CONNECT".to_string())?;
     nw_proxy_config_set_failover_allowed(&*proxy, false);
     Ok(proxy)
   }
@@ -1043,20 +1043,20 @@ pub fn verify_desktop_profile_binding(
               Ok(())
             } else {
               Err(format!(
-                "WKWebsiteDataStore 标识不匹配（期望 {expected}，实际 {actual}）"
+                "Identifier WKWebsiteDataStore tidak cocok (diharapkan {expected}, aktual {actual})"
               ))
             }
           }
-          None => Err("WKWebsiteDataStore 未绑定独立 UUID（落入默认资料），已阻止加载".to_string()),
+          None => Err("WKWebsiteDataStore tidak terikat ke UUID terpisah (jatuh ke profil bawaan), pemuatan diblokir".to_string()),
         };
         let _ = tx.send(check);
       });
 
     async move {
-      res.map_err(|e| format!("访问 macOS WebView 失败: {e}"))?;
+      res.map_err(|e| format!("Gagal mengakses macOS WebView: {e}"))?;
       rx
         .await
-        .map_err(|_| "核对 macOS WKWebsiteDataStore 超时或中断".to_string())?
+        .map_err(|_| "Verifikasi WKWebsiteDataStore macOS habis waktu atau terputus".to_string())?
     }
   }
 
@@ -1079,23 +1079,23 @@ pub fn verify_desktop_profile_binding(
           }
           let core = controller
             .CoreWebView2()
-            .map_err(|e| format!("获取 CoreWebView2 失败: {e}"))?;
+            .map_err(|e| format!("Gagal mendapatkan CoreWebView2: {e}"))?;
           let core2: ICoreWebView2_2 = core
             .cast()
-            .map_err(|e| format!("转换 ICoreWebView2_2 失败: {e}"))?;
+            .map_err(|e| format!("Gagal mengonversi ICoreWebView2_2: {e}"))?;
           let env = core2
             .Environment()
-            .map_err(|e| format!("获取 WebView2 Environment 失败: {e}"))?;
+            .map_err(|e| format!("Gagal mendapatkan WebView2 Environment: {e}"))?;
           let env7: ICoreWebView2Environment7 = env
             .cast()
-            .map_err(|e| format!("转换 ICoreWebView2Environment7 失败: {e}"))?;
+            .map_err(|e| format!("Gagal mengonversi ICoreWebView2Environment7: {e}"))?;
           let mut raw_folder = windows::core::PWSTR::null();
           env7
             .UserDataFolder(&mut raw_folder)
-            .map_err(|e| format!("读取 WebView2 UserDataFolder 失败: {e}"))?;
+            .map_err(|e| format!("Gagal membaca WebView2 UserDataFolder: {e}"))?;
           let actual_str = raw_folder
             .to_string()
-            .map_err(|e| format!("解析 UserDataFolder 失败: {e}"))?;
+            .map_err(|e| format!("Gagal mem-parsing UserDataFolder: {e}"))?;
           windows::Win32::System::Com::CoTaskMemFree(Some(raw_folder.0 as *const _));
 
           let actual_norm = normalize_win_path(Path::new(&actual_str));
@@ -1104,7 +1104,7 @@ pub fn verify_desktop_profile_binding(
             Ok(())
           } else {
             Err(format!(
-              "Windows WebView2 实际数据目录被系统配置覆盖（实际: {actual_str}），已阻止打开以防串号"
+              "Direktori data Windows WebView2 ditimpa konfigurasi sistem (aktual: {actual_str}), pembukaan diblokir agar sesi akun tidak tercampur"
             ))
           }
         })();
@@ -1112,10 +1112,10 @@ pub fn verify_desktop_profile_binding(
       });
 
     async move {
-      res.map_err(|e| format!("访问 Windows WebView2 失败: {e}"))?;
+      res.map_err(|e| format!("Gagal mengakses Windows WebView2: {e}"))?;
       rx
         .await
-        .map_err(|_| "核对 Windows WebView2 数据目录中断".to_string())?
+        .map_err(|_| "Verifikasi direktori data Windows WebView2 terputus".to_string())?
     }
   }
 
@@ -1147,7 +1147,7 @@ pub async fn configure_windows_timezone(
         Ok(core) => core,
         Err(e) => {
           if let Some(sender) = tx_slot.lock().unwrap().take() {
-            let _ = sender.send(Err(format!("获取 CoreWebView2 失败: {e}")));
+            let _ = sender.send(Err(format!("Gagal mendapatkan CoreWebView2: {e}")));
           }
           return;
         }
@@ -1161,7 +1161,7 @@ pub async fn configure_windows_timezone(
           let outcome = if err_code.is_ok() {
             Ok(())
           } else {
-            Err(format!("设置 WebView2 时区失败: {err_code:?}"))
+            Err(format!("Gagal mengatur zona waktu WebView2: {err_code:?}"))
           };
           if let Some(sender) = tx_cb.lock().unwrap().take() {
             let _ = sender.send(outcome);
@@ -1173,16 +1173,16 @@ pub async fn configure_windows_timezone(
       let params_ptr = PCWSTR(params_w.as_ptr());
       if let Err(e) = core.CallDevToolsProtocolMethod(method_ptr, params_ptr, &handler) {
         if let Some(sender) = tx_slot.lock().unwrap().take() {
-          let _ = sender.send(Err(format!("调用 WebView2 时区接口失败: {e}")));
+          let _ = sender.send(Err(format!("Gagal memanggil API zona waktu WebView2: {e}")));
         }
       }
     })
-    .map_err(|e| format!("访问 Windows WebView2 失败: {e}"))?;
+    .map_err(|e| format!("Gagal mengakses Windows WebView2: {e}"))?;
 
   match tokio::time::timeout(std::time::Duration::from_secs(3), rx).await {
     Ok(Ok(res)) => res,
-    Ok(Err(_)) => Err("Windows WebView2 时区设置回调中断".to_string()),
-    Err(_) => Err("Windows WebView2 时区设置超时".to_string()),
+    Ok(Err(_)) => Err("Callback pengaturan zona waktu Windows WebView2 terputus".to_string()),
+    Err(_) => Err("Pengaturan zona waktu Windows WebView2 habis waktu".to_string()),
   }
 }
 
@@ -1412,18 +1412,18 @@ pub async fn read_macos_cookies_for_url(
   use std::cell::RefCell;
   use std::ptr::NonNull;
 
-  let host = url.host_str().ok_or_else(|| "服务域名无效".to_string())?.to_owned();
+  let host = url.host_str().ok_or_else(|| "Domain layanan tidak valid".to_string())?.to_owned();
   let path = url.path().to_owned();
   let (sender, receiver) = tokio::sync::oneshot::channel();
   app
     .run_on_main_thread(move || {
       let identifier = NSString::from_str(&uuid.to_string());
       let Some(identifier) = NSUUID::initWithUUIDString(NSUUID::alloc(), &identifier) else {
-        let _ = sender.send(Err("账号资料标识无效".to_string()));
+        let _ = sender.send(Err("Identifier profil akun tidak valid".to_string()));
         return;
       };
       let Some(main_thread) = MainThreadMarker::new() else {
-        let _ = sender.send(Err("读取账号 Cookie 失败".to_string()));
+        let _ = sender.send(Err("Gagal membaca Cookie akun".to_string()));
         return;
       };
       let store = unsafe { WKWebsiteDataStore::dataStoreForIdentifier(&identifier, main_thread) };
@@ -1470,8 +1470,8 @@ pub async fn read_macos_cookies_for_url(
       });
   unsafe { store.httpCookieStore().getAllCookies(&callback) };
     })
-    .map_err(|_| "读取账号 Cookie 失败".to_string())?;
-  receiver.await.map_err(|_| "读取账号 Cookie 中断".to_string())?
+    .map_err(|_| "Gagal membaca Cookie akun".to_string())?;
+  receiver.await.map_err(|_| "Pembacaan Cookie akun terputus".to_string())?
 }
 
 #[cfg(target_os = "macos")]
@@ -1501,11 +1501,11 @@ pub async fn write_macos_cookies_to_store(
     .run_on_main_thread(move || {
       let identifier = NSString::from_str(&uuid.to_string());
       let Some(identifier) = NSUUID::initWithUUIDString(NSUUID::alloc(), &identifier) else {
-        let _ = sender.send(Err("账号资料标识无效".to_string()));
+        let _ = sender.send(Err("Identifier profil akun tidak valid".to_string()));
         return;
       };
       let Some(main_thread) = MainThreadMarker::new() else {
-        let _ = sender.send(Err("写入账号 Cookie 失败".to_string()));
+        let _ = sender.send(Err("Gagal menulis Cookie akun".to_string()));
         return;
       };
       let store = unsafe { WKWebsiteDataStore::dataStoreForIdentifier(&identifier, main_thread) };
@@ -1565,7 +1565,7 @@ pub async fn write_macos_cookies_to_store(
       }
 
       if ns_cookies.is_empty() {
-        let _ = sender.send(Err("未能构造有效的 macOS Cookie，请检查粘贴格式".to_string()));
+        let _ = sender.send(Err("Gagal membuat Cookie macOS yang valid, periksa format yang ditempel".to_string()));
         return;
       }
 
@@ -1593,8 +1593,8 @@ pub async fn write_macos_cookies_to_store(
       });
       unsafe { cookie_store.getAllCookies(&set_all_cb) };
     })
-    .map_err(|_| "写入账号 Cookie 失败".to_string())?;
-  receiver.await.map_err(|_| "写入账号 Cookie 中断".to_string())?
+    .map_err(|_| "Gagal menulis Cookie akun".to_string())?;
+  receiver.await.map_err(|_| "Penulisan Cookie akun terputus".to_string())?
 }
 
 #[cfg(target_os = "macos")]
@@ -1626,11 +1626,11 @@ pub async fn read_macos_cookie_specs_for_hosts(
     .run_on_main_thread(move || {
       let identifier = NSString::from_str(&uuid.to_string());
       let Some(identifier) = NSUUID::initWithUUIDString(NSUUID::alloc(), &identifier) else {
-        let _ = sender.send(Err("账号资料标识无效".to_string()));
+        let _ = sender.send(Err("Identifier profil akun tidak valid".to_string()));
         return;
       };
       let Some(main_thread) = MainThreadMarker::new() else {
-        let _ = sender.send(Err("读取账号 Cookie 失败".to_string()));
+        let _ = sender.send(Err("Gagal membaca Cookie akun".to_string()));
         return;
       };
       let store = unsafe { WKWebsiteDataStore::dataStoreForIdentifier(&identifier, main_thread) };
@@ -1693,8 +1693,8 @@ pub async fn read_macos_cookie_specs_for_hosts(
       });
   unsafe { store.httpCookieStore().getAllCookies(&callback) };
     })
-    .map_err(|_| "读取账号 Cookie 失败".to_string())?;
-  receiver.await.map_err(|_| "读取账号 Cookie 中断".to_string())?
+    .map_err(|_| "Gagal membaca Cookie akun".to_string())?;
+  receiver.await.map_err(|_| "Pembacaan Cookie akun terputus".to_string())?
 }
 
 #[cfg(any(target_os = "macos", windows))]
@@ -1705,7 +1705,7 @@ pub async fn write_cookie_clipboard(app: &tauri::AppHandle, header: String) -> R
   use arboard::SetExtWindows;
 
   if header.is_empty() {
-    return Err("该账号暂无可复制的 Cookie，请先登录".to_string());
+    return Err("Akun ini belum memiliki Cookie untuk disalin, silakan login terlebih dahulu".to_string());
   }
   let (sender, receiver) = tokio::sync::oneshot::channel();
   app
@@ -1716,10 +1716,10 @@ pub async fn write_cookie_clipboard(app: &tauri::AppHandle, header: String) -> R
         let text = text.exclude_from_cloud().exclude_from_monitoring();
         text.text(header)
       });
-      let _ = sender.send(result.map_err(|_| "无法写入系统剪贴板，请重试".to_string()));
+      let _ = sender.send(result.map_err(|_| "Gagal menyalin ke clipboard sistem, silakan coba lagi".to_string()));
     })
-    .map_err(|_| "无法写入系统剪贴板，请重试".to_string())?;
-  receiver.await.map_err(|_| "写入系统剪贴板中断".to_string())?
+    .map_err(|_| "Gagal menyalin ke clipboard sistem, silakan coba lagi".to_string())?;
+  receiver.await.map_err(|_| "Penyalinan ke clipboard sistem terputus".to_string())?
 }
 
 const SESSION_COOKIE_FALLBACK_MAX_AGE_SECS: i64 = 7 * 86_400;
@@ -1931,7 +1931,7 @@ pub fn parse_imported_cookies(
 ) -> Result<Vec<ImportedCookieSpec>, String> {
   let trimmed = raw.trim();
   if trimmed.is_empty() {
-    return Err("请先粘贴要导入的 Cookie 内容".to_string());
+    return Err("Tempel konten Cookie yang akan diimpor terlebih dahulu".to_string());
   }
 
   let mut out = Vec::new();
@@ -1939,13 +1939,13 @@ pub fn parse_imported_cookies(
 
   if trimmed.starts_with('[') || trimmed.starts_with('{') {
     let val: serde_json::Value = serde_json::from_str(trimmed)
-      .map_err(|_| "JSON 格式 Cookie 无法解析，请检查是否复制完整".to_string())?;
+      .map_err(|_| "Cookie format JSON tidak dapat dibaca, pastikan seluruh konten telah disalin".to_string())?;
     let arr = if let Some(list) = val.as_array() {
       list.as_slice()
     } else if let Some(list) = val.get("cookies").and_then(|v| v.as_array()) {
       list.as_slice()
     } else {
-      return Err("JSON Cookie 必须是数组或包含 cookies 数组的对象".to_string());
+      return Err("Cookie JSON harus berupa array atau objek yang memiliki array cookies".to_string());
     };
     for item in arr {
       let Some(obj) = item.as_object() else {
@@ -2113,7 +2113,7 @@ pub fn parse_imported_cookies(
   }
 
   if out.is_empty() {
-    return Err("未解析到适用于当前服务的有效 Cookie，请检查粘贴格式或域名".to_string());
+    return Err("Tidak ditemukan Cookie yang valid untuk layanan ini, periksa format atau domain".to_string());
   }
   Ok(out)
 }
@@ -2380,7 +2380,7 @@ pub fn imported_cookie_to_tauri(
     }
   }
   let mut cookie =
-    tauri::webview::Cookie::parse(template).map_err(|_| "Cookie 属性无效".to_string())?;
+    tauri::webview::Cookie::parse(template).map_err(|_| "Atribut Cookie tidak valid".to_string())?;
   cookie.set_name(spec.name.clone());
   cookie.set_value(spec.value.clone());
   Ok(cookie)
@@ -2420,7 +2420,7 @@ pub async fn delete_desktop_profile(
   app_data_dir: &Path,
   uuid_str: &str,
 ) -> Result<(), String> {
-  let parsed = Uuid::parse_str(uuid_str).map_err(|e| format!("非法 UUID: {e}"))?;
+  let parsed = Uuid::parse_str(uuid_str).map_err(|e| format!("UUID tidak valid: {e}"))?;
 
   #[cfg(target_os = "macos")]
   {
@@ -2438,14 +2438,14 @@ pub async fn delete_desktop_profile(
         let ns_str = NSString::from_str(&uuid_formatted);
         let Some(ns_uuid) = NSUUID::initWithUUIDString(NSUUID::alloc(), &ns_str) else {
           if let Some(sender) = tx_cell.lock().unwrap().take() {
-            let _ = sender.send(Err("构造 NSUUID 失败".to_string()));
+            let _ = sender.send(Err("Gagal membuat NSUUID".to_string()));
           }
           return;
         };
 
         let Some(mtm) = objc2::MainThreadMarker::new() else {
           if let Some(sender) = tx_cell.lock().unwrap().take() {
-            let _ = sender.send(Err("当前不在 macOS 主线程".to_string()));
+            let _ = sender.send(Err("Tidak berada di main thread macOS".to_string()));
           }
           return;
         };
@@ -2461,7 +2461,7 @@ pub async fn delete_desktop_profile(
             {
               Ok(())
             } else {
-              Err(format!("移除 WKWebsiteDataStore 失败: {msg}"))
+              Err(format!("Gagal menghapus WKWebsiteDataStore: {msg}"))
             }
           };
           if let Some(sender) = tx_inner.lock().unwrap().take() {
@@ -2473,11 +2473,11 @@ pub async fn delete_desktop_profile(
           WKWebsiteDataStore::removeDataStoreForIdentifier_completionHandler(&ns_uuid, &block, mtm);
         }
       })
-      .map_err(|e| format!("调度主线程清理 WKWebsiteDataStore 失败: {e}"))?;
+      .map_err(|e| format!("Gagal menjadwalkan pembersihan WKWebsiteDataStore di main thread: {e}"))?;
 
     rx
       .await
-      .map_err(|_| "等待 WKWebsiteDataStore 清理完成中断".to_string())?
+      .map_err(|_| "Proses menunggu pembersihan WKWebsiteDataStore terputus".to_string())?
   }
 
   #[cfg(not(target_os = "macos"))]
@@ -2486,7 +2486,7 @@ pub async fn delete_desktop_profile(
     let profile_dir = app_data_dir.join("profiles").join(uuid_str);
     if profile_dir.exists() {
       std::fs::remove_dir_all(&profile_dir)
-        .map_err(|e| format!("清理资料目录被占用或失败: {e}"))?;
+        .map_err(|e| format!("Gagal membersihkan direktori profil atau direktori sedang digunakan: {e}"))?;
     }
     Ok(())
   }
@@ -2611,7 +2611,7 @@ fn ensure_cue_callback_scheme_registered(app_data_dir: &Path) -> Result<(), Stri
 
   let relay_dir = app_data_dir.join("cue-relay");
   let _ = std::fs::create_dir_all(&relay_dir);
-  let relay_app = relay_dir.join("叠号.app");
+  let relay_app = relay_dir.join("AI Multi Agent.app");
   let plist_path = relay_app.join("Contents/Info.plist");
   let marker_path = relay_app.join("Contents/Resources/relay-version");
   if relay_app.exists()
@@ -2645,18 +2645,18 @@ fn ensure_cue_callback_scheme_registered(app_data_dir: &Path) -> Result<(), Stri
     .arg("-e")
     .arg(script)
     .output()
-    .map_err(|e| format!("初始化 Cue 回调组件失败: {e}"))?;
+    .map_err(|e| format!("Gagal menginisialisasi komponen callback Cue: {e}"))?;
   if !out.status.success() {
     let err = String::from_utf8_lossy(&out.stderr);
-    return Err(format!("编译 Cue 回调组件失败: {}", err.trim()));
+    return Err(format!("Gagal mengompilasi komponen callback Cue: {}", err.trim()));
   }
 
   let url_types_json =
     r#"[{"CFBundleURLName":"Cue Auth Callback","CFBundleURLSchemes":["cuedev"]}]"#;
   let plutil_args: [&[&str]; 5] = [
     &["-replace", "CFBundleIdentifier", "-string", "com.ldjx.accountmanager.cue-relay"],
-    &["-replace", "CFBundleName", "-string", "叠号"],
-    &["-replace", "CFBundleDisplayName", "-string", "叠号"],
+    &["-replace", "CFBundleName", "-string", "AI Multi Agent"],
+    &["-replace", "CFBundleDisplayName", "-string", "AI Multi Agent"],
     &["-replace", "LSUIElement", "-bool", "true"],
     &["-replace", "CFBundleURLTypes", "-json", url_types_json],
   ];
@@ -2665,10 +2665,10 @@ fn ensure_cue_callback_scheme_registered(app_data_dir: &Path) -> Result<(), Stri
       .args(args)
       .arg(&plist_path)
       .output()
-      .map_err(|e| format!("配置 Cue 回调 Info.plist 失败: {e}"))?;
+      .map_err(|e| format!("Gagal mengonfigurasi Info.plist callback Cue: {e}"))?;
     if !res.status.success() {
       let err = String::from_utf8_lossy(&res.stderr);
-      return Err(format!("更新 Cue 回调 Info.plist 失败: {}", err.trim()));
+      return Err(format!("Gagal memperbarui Info.plist callback Cue: {}", err.trim()));
     }
   }
 
@@ -2676,20 +2676,20 @@ fn ensure_cue_callback_scheme_registered(app_data_dir: &Path) -> Result<(), Stri
     .args(["--force", "--deep", "--sign", "-"])
     .arg(&relay_app)
     .output()
-    .map_err(|e| format!("签名 Cue 回调组件失败: {e}"))?;
+    .map_err(|e| format!("Gagal menandatangani komponen callback Cue: {e}"))?;
   if !sign.status.success() {
     let err = String::from_utf8_lossy(&sign.stderr);
-    return Err(format!("签名 Cue 回调组件失败: {}", err.trim()));
+    return Err(format!("Gagal menandatangani komponen callback Cue: {}", err.trim()));
   }
 
   let reg = std::process::Command::new(lsreg)
     .args(["-R", "-f"])
     .arg(&relay_app)
     .output()
-    .map_err(|e| format!("注册 Cue 回调协议失败: {e}"))?;
+    .map_err(|e| format!("Gagal mendaftarkan protokol callback Cue: {e}"))?;
   if !reg.status.success() {
     let err = String::from_utf8_lossy(&reg.stderr);
-    return Err(format!("注册 cuedev:// 协议失败: {}", err.trim()));
+    return Err(format!("Gagal mendaftarkan protokol cuedev://: {}", err.trim()));
   }
 
   let _ = std::fs::create_dir_all(relay_app.join("Contents/Resources"));
@@ -2702,7 +2702,7 @@ fn ensure_cue_callback_scheme_registered(_app_data_dir: &Path) -> Result<(), Str
   use std::os::windows::process::CommandExt;
 
   const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-  let exe = std::env::current_exe().map_err(|e| format!("获取当前程序路径失败: {e}"))?;
+  let exe = std::env::current_exe().map_err(|e| format!("Gagal mendapatkan path aplikasi saat ini: {e}"))?;
   let cmd_val = format!("\"{}\" --cue-callback \"%1\"", exe.display());
 
   let cmds: [&[&str]; 3] = [
@@ -2715,10 +2715,10 @@ fn ensure_cue_callback_scheme_registered(_app_data_dir: &Path) -> Result<(), Str
       .creation_flags(CREATE_NO_WINDOW)
       .args(args)
       .output()
-      .map_err(|e| format!("注册 Windows 协议处理器失败: {e}"))?;
+      .map_err(|e| format!("Gagal mendaftarkan handler protokol Windows: {e}"))?;
     if !out.status.success() {
       let err = String::from_utf8_lossy(&out.stderr);
-      return Err(format!("写入 cuedev:// 注册表失败: {}", err.trim()));
+      return Err(format!("Gagal menulis registri cuedev://: {}", err.trim()));
     }
   }
   Ok(())
@@ -2726,7 +2726,7 @@ fn ensure_cue_callback_scheme_registered(_app_data_dir: &Path) -> Result<(), Str
 
 #[cfg(all(desktop, not(any(target_os = "macos", windows))))]
 fn ensure_cue_callback_scheme_registered(_app_data_dir: &Path) -> Result<(), String> {
-  Err("当前桌面环境暂不支持自动回调，请点击「仅打开系统浏览器」后粘贴凭据".to_string())
+  Err("Lingkungan desktop saat ini belum mendukung callback otomatis, klik 'Buka di browser sistem' lalu tempel kredensial".to_string())
 }
 
 #[cfg(desktop)]
@@ -2767,14 +2767,14 @@ where
       let _ = std::fs::create_dir_all(&data_dir);
       let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
-        .map_err(|e| format!("启动 Cue 本地回调服务失败: {e}"))?;
+        .map_err(|e| format!("Gagal memulai layanan callback lokal Cue: {e}"))?;
       let port = listener
         .local_addr()
-        .map_err(|e| format!("读取本地回调端口失败: {e}"))?
+        .map_err(|e| format!("Gagal membaca port callback lokal: {e}"))?
         .port();
       let port_file = cue_callback_port_file(&data_dir);
       std::fs::write(&port_file, port.to_string())
-        .map_err(|e| format!("写入回调端口失败: {e}"))?;
+        .map_err(|e| format!("Gagal menulis port callback: {e}"))?;
       let _ = std::fs::write(cue_callback_pid_file(&data_dir), std::process::id().to_string());
       #[cfg(target_os = "macos")]
       {
@@ -2939,10 +2939,10 @@ where
     .get_or_try_init(|| async move {
       let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
-        .map_err(|e| format!("启动 Hark 本地回调服务失败: {e}"))?;
+        .map_err(|e| format!("Gagal memulai layanan callback lokal Hark: {e}"))?;
       let port = listener
         .local_addr()
-        .map_err(|e| format!("读取 Hark 本地回调端口失败: {e}"))?
+        .map_err(|e| format!("Gagal membaca port callback lokal Hark: {e}"))?
         .port();
       tauri::async_runtime::spawn(async move {
         loop {
@@ -2975,9 +2975,9 @@ where
               return;
             }
             #[cfg(target_os = "android")]
-            let body_html = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>叠号</title></head><body style=\"font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:center;padding:64px 20px;color:#111\"><h3>Hark 授权已完成</h3><p style=\"color:#666;margin-bottom:20px\">正在自动返回「叠号」…</p><a href=\"hark-desktop://oauth-done\" style=\"display:inline-block;padding:10px 22px;background:#07c160;color:#fff;border-radius:8px;text-decoration:none;font-weight:600\">点击返回「叠号」</a><script>try{window.location.replace('hark-desktop://oauth-done');}catch(e){}setTimeout(function(){window.close()},500);</script></body></html>";
+            let body_html = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>AI Multi Agent</title></head><body style=\"font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:center;padding:64px 20px;color:#111\"><h3>Otorisasi Hark selesai</h3><p style=\"color:#666;margin-bottom:20px\">Kembali otomatis ke AI Multi Agent...</p><a href=\"hark-desktop://oauth-done\" style=\"display:inline-block;padding:10px 22px;background:#07c160;color:#fff;border-radius:8px;text-decoration:none;font-weight:600\">Klik untuk kembali ke AI Multi Agent</a><script>try{window.location.replace('hark-desktop://oauth-done');}catch(e){}setTimeout(function(){window.close()},500);</script></body></html>";
             #[cfg(not(target_os = "android"))]
-            let body_html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>叠号</title></head><body style=\"font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:center;padding:64px 20px;color:#111\"><h3>Hark 授权已完成</h3><p style=\"color:#666\">正在返回「叠号」，您可以关闭此页面。</p><script>setTimeout(function(){window.close()},500)</script></body></html>";
+            let body_html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>AI Multi Agent</title></head><body style=\"font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:center;padding:64px 20px;color:#111\"><h3>Otorisasi Hark selesai</h3><p style=\"color:#666\">Kembali ke AI Multi Agent, Anda dapat menutup halaman ini.</p><script>setTimeout(function(){window.close()},500)</script></body></html>";
             let resp = format!(
               "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
               body_html.len(),
@@ -3039,19 +3039,19 @@ pub async fn authenticate_macos_web_session(
     .run_on_main_thread(move || {
       let Some(mtm) = MainThreadMarker::new() else {
         if let Some(s) = tx_cell.lock().unwrap().take() {
-          let _ = s.send(Err("当前不在 macOS 主线程".to_string()));
+          let _ = s.send(Err("Tidak berada di main thread macOS".to_string()));
         }
         return;
       };
       let Some(nsurl_cls) = AnyClass::get(c"NSURL") else {
         if let Some(s) = tx_cell.lock().unwrap().take() {
-          let _ = s.send(Err("无法加载 NSURL".to_string()));
+          let _ = s.send(Err("Gagal memuat NSURL".to_string()));
         }
         return;
       };
       let Some(auth_cls) = AnyClass::get(c"ASWebAuthenticationSession") else {
         if let Some(s) = tx_cell.lock().unwrap().take() {
-          let _ = s.send(Err("系统不支持 ASWebAuthenticationSession".to_string()));
+          let _ = s.send(Err("Sistem tidak mendukung ASWebAuthenticationSession".to_string()));
         }
         return;
       };
@@ -3060,7 +3060,7 @@ pub async fn authenticate_macos_web_session(
         unsafe { msg_send![nsurl_cls, URLWithString: &*ns_url_str] };
       let Some(ns_url) = ns_url else {
         if let Some(s) = tx_cell.lock().unwrap().take() {
-          let _ = s.send(Err("Cue 登录地址无效".to_string()));
+          let _ = s.send(Err("Alamat login Cue tidak valid".to_string()));
         }
         return;
       };
@@ -3073,7 +3073,7 @@ pub async fn authenticate_macos_web_session(
         .unwrap_or(0);
       if win_ptr == 0 {
         if let Some(s) = tx_cell.lock().unwrap().take() {
-          let _ = s.send(Err("无法定位主窗口以展示系统授权弹窗".to_string()));
+          let _ = s.send(Err("Tidak dapat menemukan jendela utama untuk menampilkan dialog otorisasi sistem".to_string()));
         }
         return;
       }
@@ -3094,13 +3094,13 @@ pub async fn authenticate_macos_web_session(
         } else if !error.is_null() {
           let code: isize = unsafe { (&*error).code() };
           if code == 1 {
-            Err("已取消 Cue 系统浏览器登录".to_string())
+            Err("Login browser sistem Cue dibatalkan".to_string())
           } else {
             let desc = unsafe { (&*error).localizedDescription().to_string() };
-            Err(format!("系统浏览器登录失败: {desc}"))
+            Err(format!("Login browser sistem gagal: {desc}"))
           }
         } else {
-          Err("未收到 Cue 登录回调".to_string())
+          Err("Tidak menerima callback login Cue".to_string())
         };
 
         if let Some(s) = tx_inner.lock().unwrap().take() {
@@ -3136,7 +3136,7 @@ pub async fn authenticate_macos_web_session(
       };
       let Some(session) = (unsafe { Retained::from_raw(raw_sess_init) }) else {
         if let Some(s) = tx_cell.lock().unwrap().take() {
-          let _ = s.send(Err("初始化系统认证会话失败".to_string()));
+          let _ = s.send(Err("Gagal menginisialisasi sesi autentikasi sistem".to_string()));
         }
         return;
       };
@@ -3167,13 +3167,13 @@ pub async fn authenticate_macos_web_session(
           }
         }
         if let Some(s) = tx_cell.lock().unwrap().take() {
-          let _ = s.send(Err("无法拉起 macOS 系统登录窗".to_string()));
+          let _ = s.send(Err("Gagal membuka jendela login sistem macOS".to_string()));
         }
       }
     })
-    .map_err(|e| format!("调度系统浏览器登录失败: {e}"))?;
+    .map_err(|e| format!("Gagal menjadwalkan login browser sistem: {e}"))?;
 
-  rx.await.map_err(|_| "系统浏览器登录被中断".to_string())?
+  rx.await.map_err(|_| "Login browser sistem terputus".to_string())?
 }
 
 #[cfg(windows)]
@@ -3206,11 +3206,11 @@ pub fn reveal_path_in_file_manager(path: &Path) -> Result<(), String> {
         .arg(path)
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("打开访达失败: {e}"))
+        .map_err(|e| format!("Gagal membuka Finder: {e}"))
     } else if let Some(parent) = path.parent().filter(|p| p.exists()) {
-      open::that_detached(parent).map_err(|e| format!("打开文件夹失败: {e}"))
+      open::that_detached(parent).map_err(|e| format!("Gagal membuka folder: {e}"))
     } else {
-      Err("文件已被移动或删除".to_string())
+      Err("File telah dipindahkan atau dihapus".to_string())
     }
   }
   #[cfg(windows)]
@@ -3224,21 +3224,21 @@ pub fn reveal_path_in_file_manager(path: &Path) -> Result<(), String> {
         .raw_arg(format!("/select,\"{clean}\""))
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("打开资源管理器失败: {e}"))
+        .map_err(|e| format!("Gagal membuka File Explorer: {e}"))
     } else if let Some(parent) = path.parent().filter(|p| p.exists()) {
-      open::that_detached(parent).map_err(|e| format!("打开文件夹失败: {e}"))
+      open::that_detached(parent).map_err(|e| format!("Gagal membuka folder: {e}"))
     } else {
-      Err("文件已被移动或删除".to_string())
+      Err("File telah dipindahkan atau dihapus".to_string())
     }
   }
   #[cfg(all(not(target_os = "macos"), not(windows)))]
   {
     if let Some(target) = path.parent().filter(|p| p.exists()) {
-      open::that_detached(target).map_err(|e| format!("打开文件夹失败: {e}"))
+      open::that_detached(target).map_err(|e| format!("Gagal membuka folder: {e}"))
     } else if path.exists() {
-      open::that_detached(path).map_err(|e| format!("打开文件失败: {e}"))
+      open::that_detached(path).map_err(|e| format!("Gagal membuka file: {e}"))
     } else {
-      Err("文件已被移动或删除".to_string())
+      Err("File telah dipindahkan atau dihapus".to_string())
     }
   }
 }
@@ -3283,11 +3283,11 @@ pub fn new_reqwest_client_builder() -> reqwest::ClientBuilder {
 
 fn classify_proxy_probe_status(code: u16) -> Result<(), String> {
   match code {
-    407 => Err("代理鉴权失败 (HTTP 407)".to_string()),
-    451 => Err("地区受限不可用 (HTTP 451)".to_string()),
-    403 => Err("被目标站拦截或地区封锁 (HTTP 403)".to_string()),
-    429 => Err("出口 IP 被限流 (HTTP 429)".to_string()),
-    500..=599 => Err(format!("上游或目标站异常 (HTTP {code})")),
+    407 => Err("Autentikasi proxy gagal (HTTP 407)".to_string()),
+    451 => Err("Tidak tersedia di wilayah ini (HTTP 451)".to_string()),
+    403 => Err("Diblokir oleh situs tujuan atau pembatasan wilayah (HTTP 403)".to_string()),
+    429 => Err("IP keluar dibatasi lajunya (HTTP 429)".to_string()),
+    500..=599 => Err(format!("Gangguan pada server upstream atau tujuan (HTTP {code})")),
     _ => Ok(()),
   }
 }
@@ -3295,11 +3295,11 @@ fn classify_proxy_probe_status(code: u16) -> Result<(), String> {
 pub async fn test_account_proxy(target_url: &str, raw_proxy: &str) -> Result<ProxyTestResult, String> {
   let proxy_opt = parse_account_proxy(raw_proxy)?;
   let parsed_target = url::Url::parse(target_url.trim())
-    .map_err(|_| "目标服务入口地址无效".to_string())?;
+    .map_err(|_| "Alamat layanan tujuan tidak valid".to_string())?;
   let target_host = parsed_target
     .host_str()
     .filter(|h| !h.is_empty())
-    .ok_or_else(|| "目标服务缺少主机名".to_string())?
+    .ok_or_else(|| "Layanan tujuan tidak memiliki nama host".to_string())?
     .to_string();
   let used_proxy = proxy_opt.is_some();
 
@@ -3313,13 +3313,13 @@ pub async fn test_account_proxy(target_url: &str, raw_proxy: &str) -> Result<Pro
   if let Some(ref proxy_url) = proxy_opt {
     let effective = crate::proxy_bridge::resolve_local_http_proxy(proxy_url)?;
     let proxy = reqwest::Proxy::all(effective.as_str())
-      .map_err(|e| format!("构造代理客户端失败: {e}"))?;
+      .map_err(|e| format!("Gagal membuat klien proxy: {e}"))?;
     builder = builder.proxy(proxy);
   }
 
   let client = builder
     .build()
-    .map_err(|e| format!("初始化测速客户端失败: {e}"))?;
+    .map_err(|e| format!("Gagal menginisialisasi klien uji koneksi: {e}"))?;
 
   let send_probe = |use_get: bool| {
     if use_get {
@@ -3378,22 +3378,22 @@ where
   F: Fn(bool) -> Fut,
   Fut: std::future::Future<Output = Result<reqwest::Response, reqwest::Error>>,
 {
-  let prefix = if used_proxy { "代理连通" } else { "系统网络连通" };
-  let err_prefix = if used_proxy { "代理不可用" } else { "连接失败" };
+  let prefix = if used_proxy { "Proxy terhubung" } else { "Jaringan sistem terhubung" };
+  let err_prefix = if used_proxy { "Proxy tidak tersedia" } else { "Koneksi gagal" };
 
   let resp = match cold_res {
     Ok(r) => r,
     Err(err) => {
       let reason = if err.is_timeout() {
-        "连接超时".to_string()
+        "Koneksi habis waktu".to_string()
       } else if err.is_connect() {
         if used_proxy {
-          "无法连接到代理或代理握手失败".to_string()
+          "Gagal terhubung ke proxy atau handshake proxy gagal".to_string()
         } else {
-          "无法连接到目标服务器".to_string()
+          "Gagal terhubung ke server tujuan".to_string()
         }
       } else {
-        format!("请求失败: {err}")
+        format!("Permintaan gagal: {err}")
       };
       return Ok(ProxyTestResult {
         ok: false,
@@ -3401,7 +3401,7 @@ where
         status_code: None,
         target_host,
         used_proxy,
-        message: format!("{err_prefix}（{reason}，耗时 {cold_ms} ms）"),
+        message: format!("{err_prefix} ({reason}, durasi {cold_ms} ms)"),
         exit_ip: None,
         exit_location: None,
         route_label: None,
@@ -3430,7 +3430,7 @@ where
       status_code: Some(code),
       target_host,
       used_proxy,
-      message: format!("{err_prefix} · {reason}（耗时 {cold_ms} ms）"),
+      message: format!("{err_prefix} · {reason} (durasi {cold_ms} ms)"),
       exit_ip: None,
       exit_location: None,
       route_label: None,
@@ -3457,7 +3457,7 @@ where
         target_host: target_host.clone(),
         used_proxy,
         message: format!(
-          "{prefix} · {target_host} · 延迟 {latency_ms}ms（首连 {cold_ms}ms · HTTP {warm_code}）"
+          "{prefix} · {target_host} · latensi {latency_ms}ms (koneksi awal {cold_ms}ms · HTTP {warm_code})"
         ),
         exit_ip: None,
         exit_location: None,
@@ -3473,7 +3473,7 @@ where
     status_code: Some(code),
     target_host: target_host.clone(),
     used_proxy,
-    message: format!("{prefix} · {target_host} · 首连 {latency_ms}ms (HTTP {code})"),
+    message: format!("{prefix} · {target_host} · koneksi awal {latency_ms}ms (HTTP {code})"),
     exit_ip: None,
     exit_location: None,
     route_label: None,
@@ -3488,8 +3488,8 @@ async fn probe_generate_204(
   url: &str,
   used_proxy: bool,
 ) -> (ProxyTestResult, bool) {
-  let prefix = if used_proxy { "代理连通" } else { "系统网络连通" };
-  let err_prefix = if used_proxy { "代理不可用" } else { "连接失败" };
+  let prefix = if used_proxy { "Proxy terhubung" } else { "Jaringan sistem terhubung" };
+  let err_prefix = if used_proxy { "Proxy tidak tersedia" } else { "Koneksi gagal" };
   let target_host = url::Url::parse(url)
     .ok()
     .and_then(|u| u.host_str().map(str::to_string))
@@ -3503,15 +3503,15 @@ async fn probe_generate_204(
     Ok(r) => r,
     Err(err) => {
       let reason = if err.is_timeout() {
-        "连接超时".to_string()
+        "Koneksi habis waktu".to_string()
       } else if err.is_connect() {
         if used_proxy {
-          "无法连接到代理或代理握手失败".to_string()
+          "Gagal terhubung ke proxy atau handshake proxy gagal".to_string()
         } else {
-          "无法连接到测速服务器".to_string()
+          "Gagal terhubung ke server uji koneksi".to_string()
         }
       } else {
-        format!("请求失败: {err}")
+        format!("Permintaan gagal: {err}")
       };
       return (
         ProxyTestResult {
@@ -3520,7 +3520,7 @@ async fn probe_generate_204(
           status_code: None,
           target_host,
           used_proxy,
-          message: format!("{err_prefix}（{reason}，耗时 {cold_ms} ms）"),
+          message: format!("{err_prefix} ({reason}, durasi {cold_ms} ms)"),
           exit_ip: None,
           exit_location: None,
           route_label: None,
@@ -3541,7 +3541,7 @@ async fn probe_generate_204(
         status_code: Some(code),
         target_host,
         used_proxy,
-        message: format!("{err_prefix} · {reason}（耗时 {cold_ms} ms）"),
+        message: format!("{err_prefix} · {reason} (durasi {cold_ms} ms)"),
         exit_ip: None,
         exit_location: None,
         route_label: None,
@@ -3566,7 +3566,7 @@ async fn probe_generate_204(
           status_code: Some(warm_code),
           target_host,
           used_proxy,
-          message: format!("{prefix} · 延迟 {latency_ms}ms（首连 {cold_ms}ms）"),
+          message: format!("{prefix} · latensi {latency_ms}ms (koneksi awal {cold_ms}ms)"),
           exit_ip: None,
           exit_location: None,
           route_label: None,
@@ -3584,7 +3584,7 @@ async fn probe_generate_204(
       status_code: Some(code),
       target_host,
       used_proxy,
-      message: format!("{prefix} · 首连 {latency_ms}ms (HTTP {code})"),
+      message: format!("{prefix} · koneksi awal {latency_ms}ms (HTTP {code})"),
       exit_ip: None,
       exit_location: None,
       route_label: None,
@@ -3607,13 +3607,13 @@ pub async fn test_proxy_node_latency(raw_proxy: &str) -> Result<ProxyTestResult,
   if let Some(ref proxy_url) = proxy_opt {
     let effective = crate::proxy_bridge::resolve_local_http_proxy(proxy_url)?;
     let proxy = reqwest::Proxy::all(effective.as_str())
-      .map_err(|e| format!("构造代理客户端失败: {e}"))?;
+      .map_err(|e| format!("Gagal membuat klien proxy: {e}"))?;
     builder = builder.proxy(proxy);
   }
 
   let client = builder
     .build()
-    .map_err(|e| format!("初始化测速客户端失败: {e}"))?;
+    .map_err(|e| format!("Gagal menginisialisasi klien uji koneksi: {e}"))?;
 
   let (primary_res, should_fallback) =
     probe_generate_204(&client, PROXY_LATENCY_PROBE_PRIMARY, used_proxy).await;
@@ -3719,7 +3719,7 @@ mod tests {
     let formatted_tpl = format_account_proxy(&resin_tpl);
     assert_eq!(formatted_tpl, "http://{account}:tok@127.0.0.1:2260");
     assert_eq!(
-      resolve_proxy_url_template(&formatted_tpl, "muse", "550e8400-e29b-41d4-a716-446655440000", Some("主力号 A")),
+      resolve_proxy_url_template(&formatted_tpl, "muse", "550e8400-e29b-41d4-a716-446655440000", Some("Akun Utama A")),
       "http://muse.550e8400:tok@127.0.0.1:2260"
     );
     assert_eq!(
@@ -3798,7 +3798,7 @@ mod tests {
   fn summarize_cookie_expiry_prioritizes_auth_cookies_and_ignores_noise() {
     let now = 1_700_000_000_000;
 
-    // 1. Filters expired and noise cookies; picks max among httpOnly+auth tier.
+    // Menyaring cookie kedaluwarsa dan noise, lalu memilih masa berlaku terpanjang di tier httpOnly auth.
     let cookies = vec![
       CookieMeta {
         name: "_ga".to_string(),
@@ -3845,7 +3845,7 @@ mod tests {
       }
     );
 
-    // 2. Falls back to auth without httpOnly before non-auth httpOnly.
+    // Fallback ke cookie auth non-httpOnly sebelum httpOnly non-auth.
     let auth_non_httponly = vec![
       CookieMeta {
         name: "opaque_pref".to_string(),
@@ -3868,7 +3868,7 @@ mod tests {
       }
     );
 
-    // 3. Session-only auth cookies report session_only = true.
+    // Cookie auth khusus sesi melaporkan session_only = true.
     let session_only = vec![
       CookieMeta {
         name: "__Host-next-auth.csrf-token".to_string(),
@@ -3891,7 +3891,7 @@ mod tests {
       }
     );
 
-    // 4. Noise-only returns empty summary.
+    // Hanya cookie noise menghasilkan ringkasan kosong.
     let noise_only = vec![CookieMeta {
       name: "__cf_bm".to_string(),
       http_only: true,
@@ -3911,7 +3911,7 @@ mod tests {
 
     assert!(parse_imported_cookies("   ", "muse.ai", &allowed, now).is_err());
 
-    // 1. JSON array with __Host- normalization, expired skip, and unrelated domain skip
+    // Array JSON dengan normalisasi __Host-, melewati cookie kedaluwarsa dan domain lain.
     let json_raw = r#"[
       {"name":"__Host-sess","value":"tok1","domain":".muse.ai","path":"/app","secure":false,"httpOnly":true,"sameSite":"lax","expirationDate":1700086400},
       {"name":"expired_ck","value":"dead","domain":"muse.ai","expirationDate":1699999999},
@@ -3930,7 +3930,7 @@ mod tests {
     assert!(header_line.starts_with("__Host-sess=tok1; Path=/"));
     assert!(!header_line.contains("Domain="));
 
-    // 2. HTTP Cookie header string
+    // String header HTTP Cookie.
     let hdr = "Cookie: hatch_sess=abc==; pref=dark";
     let parsed_hdr = parse_imported_cookies(hdr, "muse.ai", &allowed, now).unwrap();
     assert_eq!(parsed_hdr.len(), 2);
@@ -3939,7 +3939,7 @@ mod tests {
     assert_eq!(parsed_hdr[1].name, "pref");
     assert_eq!(parsed_hdr[1].value, "dark");
 
-    // 3. Netscape cookies.txt (including #HttpOnly_ prefix)
+    // Format Netscape cookies.txt termasuk awalan #HttpOnly_.
     let netscape = format!(
       "# Netscape HTTP Cookie File\n#HttpOnly_.muse.ai\tTRUE\t/\tTRUE\t{}\thatch_sess\tval123\n.google.com\tTRUE\t/\tTRUE\t{}\tNID\tignored\n",
       now + 3600,
@@ -3951,7 +3951,7 @@ mod tests {
     assert_eq!(parsed_net[0].value, "val123");
     assert!(parsed_net[0].http_only);
 
-    // 4. All filtered out -> explicit error
+    // Jika semua tersaring, kembalikan error eksplisit.
     assert!(parse_imported_cookies(
       r#"[{"name":"SID","value":"x","domain":"google.com"}]"#,
       "muse.ai",
@@ -3989,14 +3989,14 @@ mod tests {
       Some("user.name@gmail.com".to_string())
     );
 
-    // Base64URL JWT payload {"email":"alice@example.org","sub":"123"} -> eyJlbWFpbCI6ImFsaWNlQGV4YW1wbGUub3JnIiwic3ViIjoiMTIzIn0
+    // Payload JWT Base64URL {"email":"alice@example.org","sub":"123"}.
     let jwt = "eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6ImFsaWNlQGV4YW1wbGUub3JnIiwic3ViIjoiMTIzIn0.sig";
     assert_eq!(
       extract_identity_hint_from_cookies(&[mk("id_token", jwt)]),
       Some("alice@example.org".to_string())
     );
 
-    // System / placeholder emails only -> None
+    // Hanya email sistem atau placeholder mengembalikan None.
     assert_eq!(
       extract_identity_hint_from_cookies(&[
         mk("a", "support@muse.ai"),

@@ -1,23 +1,22 @@
 import { english } from "./locales/en";
-import { indonesian } from "./locales/id";
+import { chinese } from "./locales/zh-CN";
 
-export type AppLanguage = "zh-CN" | "en" | "id";
+export type AppLanguage = "id" | "en" | "zh-CN";
 
 const LANGUAGE_STORAGE_KEY = "maam_language";
-const translationsByLang: Readonly<Record<Exclude<AppLanguage, "zh-CN">, Readonly<Record<string, string>>>> = {
+const translationsByLang: Readonly<Record<Exclude<AppLanguage, "id">, Readonly<Record<string, string>>>> = {
   en: english,
-  id: indonesian,
+  "zh-CN": chinese,
 };
 
 function loadLanguage(): AppLanguage {
   try {
     const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (saved === "zh-CN" || saved === "en" || saved === "id") return saved;
+    if (saved === "id" || saved === "en" || saved === "zh-CN") return saved;
   } catch {
   }
   if (/^zh(?:-|$)/i.test(navigator.language)) return "zh-CN";
-  if (/^(?:id|in)(?:-|$)/i.test(navigator.language)) return "id";
-  return "en";
+  return "id";
 }
 
 let language = loadLanguage();
@@ -55,7 +54,7 @@ function interpolate(message: string, values: MessageValue[]): string {
 }
 
 function lookupTranslation(source: string): string | undefined {
-  if (language === "zh-CN") return undefined;
+  if (language === "id") return undefined;
   const table = translationsByLang[language];
   return Object.hasOwn(table, source) ? table[source] : undefined;
 }
