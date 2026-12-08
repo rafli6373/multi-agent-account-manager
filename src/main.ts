@@ -161,7 +161,7 @@ async function refreshProxyHealth(providerId: ProviderId): Promise<void> {
   }
 }
 
-const ICON_PROXY_STATUS = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M2.3 8h11.4"/><path d="M8 2a8.6 8.6 0 0 1 2.4 6A8.6 8.6 0 0 1 8 14a8.6 8.6 0 0 1-2.4-6A8.6 8.6 0 0 1 8 2z"/></svg>`;
+const ICON_PROXY_STATUS = `<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M2.3 8h11.4"/><path d="M8 2a8.6 8.6 0 0 1 2.4 6A8.6 8.6 0 0 1 8 14a8.6 8.6 0 0 1-2.4-6A8.6 8.6 0 0 1 8 2z"/></svg>`;
 
 type ModalMode =
   | { kind: "none" }
@@ -738,46 +738,46 @@ const EXTERNAL_AGENT_PRESETS: Array<{
   },
 ];
 
-const ICON_REFRESH = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>`;
-const ICON_EDIT = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
-const ICON_TRASH = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
-const ICON_USER_PLUS = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>`;
-const ICON_UPDATE = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
-const ICON_SETTINGS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
-const ICON_THEME_DARK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
-const ICON_THEME_LIGHT = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/><line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/></svg>`;
-const ICON_THEME_SYSTEM = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
-const ICON_BOLT = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
-const ICON_SORT = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M6 12h12"/><path d="M10 18h4"/></svg>`;
-const ICON_GROUP = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01"/><path d="M12 10h.01"/><path d="M16 10h.01"/></svg>`;
-const ICON_PIN = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><line x1="12" x2="12" y1="7" y2="13"/><line x1="15" x2="9" y1="10" y2="10"/></svg>`;
-const ICON_SYNC = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`;
-const ICON_QR_SCAN = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" x2="17" y1="12" y2="12"/></svg>`;
-const ICON_COPY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
-const ICON_SEARCH = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
-const ICON_EXPORT = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
-const ICON_CONTACTS = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
-const ICON_ME = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`;
-const ICON_PLUS = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
-const ICON_CHAT_BUBBLE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`;
-const ICON_CONTACTS_RAIL = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
-const ICON_POOL_RAIL = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a15 15 0 0 0 0 18"/><path d="M12.5 3a15 15 0 0 1 0 18"/></svg>`;
-const ICON_MORE_DOTS = `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`;
-const ICON_CHEVRON_DOWN = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
-const ICON_CHEVRON_RIGHT = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
-const ICON_COMMUNITY = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>`;
-const ICON_WIN_MIN = `<svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><line x1="2" y1="6" x2="10" y2="6"/></svg>`;
-const ICON_WIN_MAX = `<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2.5" y="2.5" width="7" height="7" rx="0.8"/></svg>`;
-const ICON_WIN_CLOSE = `<svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>`;
-const ICON_DASHBOARD = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>`;
-const ICON_TEMPLATE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
-const ICON_HISTORY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`;
-const ICON_REPLY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>`;
-const ICON_STOP = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`;
-const ICON_COLUMNS = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>`;
-const ICON_LIST_VIEW = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`;
-const ICON_JUDGE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="m3 15 2-8 2 8a2 2 0 0 1-4 0Z"/><path d="m17 15 2-8 2 8a2 2 0 0 1-4 0Z"/></svg>`;
-const ICON_ATTACH = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
+const ICON_REFRESH = `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>`;
+const ICON_EDIT = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
+const ICON_TRASH = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+const ICON_USER_PLUS = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>`;
+const ICON_UPDATE = `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+const ICON_SETTINGS = `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+const ICON_THEME_DARK = `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+const ICON_THEME_LIGHT = `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/><line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/></svg>`;
+const ICON_THEME_SYSTEM = `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
+const ICON_BOLT = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+const ICON_SORT = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M6 12h12"/><path d="M10 18h4"/></svg>`;
+const ICON_GROUP = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01"/><path d="M12 10h.01"/><path d="M16 10h.01"/></svg>`;
+const ICON_PIN = `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><line x1="12" x2="12" y1="7" y2="13"/><line x1="15" x2="9" y1="10" y2="10"/></svg>`;
+const ICON_SYNC = `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`;
+const ICON_QR_SCAN = `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" x2="17" y1="12" y2="12"/></svg>`;
+const ICON_COPY = `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+const ICON_SEARCH = `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+const ICON_EXPORT = `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
+const ICON_CONTACTS = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+const ICON_ME = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`;
+const ICON_PLUS = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+const ICON_CHAT_BUBBLE = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`;
+const ICON_CONTACTS_RAIL = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+const ICON_POOL_RAIL = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a15 15 0 0 0 0 18"/><path d="M12.5 3a15 15 0 0 1 0 18"/></svg>`;
+const ICON_MORE_DOTS = `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`;
+const ICON_CHEVRON_DOWN = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+const ICON_CHEVRON_RIGHT = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+const ICON_COMMUNITY = `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>`;
+const ICON_WIN_MIN = `<svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><line x1="2" y1="6" x2="10" y2="6"/></svg>`;
+const ICON_WIN_MAX = `<svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2.5" y="2.5" width="7" height="7" rx="0.8"/></svg>`;
+const ICON_WIN_CLOSE = `<svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>`;
+const ICON_DASHBOARD = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>`;
+const ICON_TEMPLATE = `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
+const ICON_HISTORY = `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`;
+const ICON_REPLY = `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>`;
+const ICON_STOP = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`;
+const ICON_COLUMNS = `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>`;
+const ICON_LIST_VIEW = `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`;
+const ICON_JUDGE = `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="m3 15 2-8 2 8a2 2 0 0 1-4 0Z"/><path d="m17 15 2-8 2 8a2 2 0 0 1-4 0Z"/></svg>`;
+const ICON_ATTACH = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
 
 const CUSTOM_SITE_PRESETS: Array<{ name: string; shortName: string; entryUrl: string; allowedHosts: string }> = [
   { name: "ChatGPT", shortName: "GPT", entryUrl: "https://chatgpt.com/", allowedHosts: "auth.openai.com, openai.com" },
@@ -986,6 +986,7 @@ let nativeLanguageUpdate = Promise.resolve();
 
 function syncNativeLanguage(): Promise<void> {
   const language = getLanguage();
+  document.documentElement.lang = language;
   nativeLanguageUpdate = nativeLanguageUpdate
     .then(() => invoke<void>("set_app_language", { language }))
     .catch(() => {});
@@ -1584,12 +1585,14 @@ let groupChatStyle: GroupChatStyle = (() => {
 })();
 function setGroupChatStyle(next: GroupChatStyle): void {
   groupChatStyle = next;
+  document.documentElement.dataset.chatStyle = next;
   try {
     localStorage.setItem(GROUP_CHAT_STYLE_KEY, next);
   } catch {
     // ignore
   }
 }
+document.documentElement.dataset.chatStyle = groupChatStyle;
 
 type GroupWallpaperConfig = {
   dataUrl: string;
@@ -2238,7 +2241,7 @@ function renderGroupAvatarGrid(
   sizeClass = ""
 ): string {
   if (group.avatarDataUrl && group.avatarDataUrl.startsWith("data:image/")) {
-    return `<div class="wx-group-photo-avatar ${sizeClass}"><img src="${escapeHtml(group.avatarDataUrl)}" alt="" /></div>`;
+    return `<div class="wx-group-photo-avatar ${sizeClass}"><img src="${escapeHtml(group.avatarDataUrl)}" alt="" width="40" height="40" /></div>`;
   }
   const members = group.members.slice(0, 4);
   if (members.length === 0) {
@@ -2249,7 +2252,7 @@ function renderGroupAvatarGrid(
       const meta = resolveMemberMeta(state, m);
       const avUrl = resolveAccountAvatarUrl(meta.acc);
       if (avUrl) {
-        return `<span class="wx-gg-cell"><img src="${escapeHtml(avUrl)}" alt="" /></span>`;
+        return `<span class="wx-gg-cell"><img src="${escapeHtml(avUrl)}" alt="" width="24" height="24" /></span>`;
       }
       const ch = Array.from((meta.alias || "A").trim())[0] || "A";
       const pid = m.providerId;
@@ -2553,7 +2556,7 @@ function renderDesktopChatsTab(state: ManagerSnapshot, query: string): string {
       orderRank: 0,
       timeMs: lastTs,
       html: `
-        <div class="wx-chat-row ${active ? "active" : ""} ${pinned ? "pinned" : ""}" data-select-group-id="${escapeHtml(g.id)}">
+        <div class="wx-chat-row ${active ? "active" : ""} ${pinned ? "pinned" : ""}" data-select-group-id="${escapeHtml(g.id)}" role="button" tabindex="0">
           <div class="wx-chat-avatar wx-group-avatar-wrap">
             ${renderGroupAvatarGrid(state, g)}
             ${unread > 0 ? renderUnreadBadgeHtml(unread) : needsAuth ? `<span class="wx-presence-dot offline" title="${tHtml("部分成员需重新认证")}">!</span>` : ""}
@@ -2600,7 +2603,7 @@ function renderDesktopChatsTab(state: ManagerSnapshot, query: string): string {
     const id = `acc:${acc.providerId}:${acc.uuid}`;
     const pinned = desktopPinnedIds.has(id);
     const isAlertSub = presence.state === "offline" || presence.state === "limited";
-    let preview = lightweight ? t("⚡ 轻量原生对话") : t("网页隔离会话");
+    let preview = lightweight ? t("轻量原生对话") : t("网页隔离会话");
     if (presence.state === "offline") {
       preview = pageError || t("登录态失效，请重登");
     } else if (presence.state === "limited" && !lastDirect) {
@@ -2625,11 +2628,11 @@ function renderDesktopChatsTab(state: ManagerSnapshot, query: string): string {
       orderRank: 1,
       timeMs,
       html: `
-        <div class="wx-chat-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${pinned ? "pinned" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}">
+        <div class="wx-chat-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${pinned ? "pinned" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}" role="button" tabindex="0">
           <div class="wx-chat-avatar ${isAlertSub ? "warn" : ""}">
             ${(() => {
               const av = resolveAccountAvatarUrl(acc);
-              return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" />` : `<span>${escapeHtml(computeAvatarText(acc))}</span>`;
+              return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" width="40" height="40" />` : `<span>${escapeHtml(computeAvatarText(acc))}</span>`;
             })()}
             <span class="wx-micro-badge">${renderProviderLogo(prov, "wx-micro-logo")}</span>
             ${unread > 0 ? renderUnreadBadgeHtml(unread) : renderPresencePip(presence)}
@@ -2637,7 +2640,7 @@ function renderDesktopChatsTab(state: ManagerSnapshot, query: string): string {
           <div class="wx-chat-body">
             <div class="wx-chat-top">
               <span class="wx-chat-name">${escapeHtml(acc.alias)}</span>
-              <span class="wx-brand-tag ${lightweight ? "proto" : "web"}">${escapeHtml(prov.shortName)}${lightweight ? t(" ⚡协议") : t(" · 网页")}</span>
+              <span class="wx-brand-tag ${lightweight ? "proto" : "web"}">${escapeHtml(prov.shortName)}${lightweight ? t(" · 协议") : t(" · 网页")}</span>
               ${timeText ? `<span class="wx-chat-time">${escapeHtml(timeText)}</span>` : ""}
             </div>
             <div class="wx-chat-sub">
@@ -2685,7 +2688,7 @@ function renderDesktopChatsTab(state: ManagerSnapshot, query: string): string {
       orderRank: 2,
       timeMs,
       html: `
-        <div class="wx-chat-row ${active ? "active" : ""} ${pinned ? "pinned" : ""}" data-desktop-ext-id="${escapeHtml(ext.id)}">
+        <div class="wx-chat-row ${active ? "active" : ""} ${pinned ? "pinned" : ""}" data-desktop-ext-id="${escapeHtml(ext.id)}" role="button" tabindex="0">
           <div class="wx-chat-avatar wx-ext-avatar">
             <span>${escapeHtml(Array.from(ext.name.trim())[0] || "A")}</span>
             ${active ? `<span class="wx-online-pip"></span>` : ""}
@@ -2801,13 +2804,13 @@ function renderDesktopContactsTab(
 
       return `
         <div class="wx-contact-section ${isSelectedProv ? "current-prov" : ""}">
-          <div class="wx-group-head" data-toggle-desktop-group="${escapeHtml(groupKey)}">
+          <div class="wx-group-head" data-toggle-desktop-group="${escapeHtml(groupKey)}" role="button" tabindex="0">
             <span class="wx-chevron">${collapsed ? ICON_CHEVRON_RIGHT : ICON_CHEVRON_DOWN}</span>
             <span class="wx-group-logo-wrap">${renderProviderLogo(p, "wx-group-logo")}</span>
             <span class="wx-group-title">${escapeHtml(p.name)}</span>
             <span class="wx-group-count">${filtered.length}</span>
-            ${p.isCustom ? `<button class="wx-group-add-btn danger" data-delete-custom-provider="${escapeHtml(p.id)}" title="${tHtml("删除自定义站点「{0}」", escapeHtml(p.name))}" type="button">${ICON_TRASH}</button>` : ""}
-            <button class="wx-group-add-btn" data-desktop-add-provider="${escapeHtml(p.id)}" title="${tHtml("新增 {0} 账号", escapeHtml(p.shortName))}" type="button">${ICON_PLUS}</button>
+            ${p.isCustom ? `<button class="wx-group-add-btn danger" data-delete-custom-provider="${escapeHtml(p.id)}" title="${tHtml("删除自定义站点「{0}」", escapeHtml(p.name))}" aria-label="${tHtml("删除自定义站点「{0}」", escapeHtml(p.name))}" type="button">${ICON_TRASH}</button>` : ""}
+            <button class="wx-group-add-btn" data-desktop-add-provider="${escapeHtml(p.id)}" title="${tHtml("新增 {0} 账号", escapeHtml(p.shortName))}" aria-label="${tHtml("新增 {0} 账号", escapeHtml(p.shortName))}" type="button">${ICON_PLUS}</button>
           </div>
           ${
             collapsed
@@ -2844,14 +2847,14 @@ function renderDesktopContactsTab(
                             const subParts = [
                               statusSub,
                               poolRouteText,
-                              usesNativeDirectStage(acc) ? t("⚡协议") : t("网页"),
+                              usesNativeDirectStage(acc) ? t("协议") : t("网页"),
                             ].filter(Boolean);
                             return `
-                              <div class="wx-contact-row account-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}" ${isSelectedProv && canReorder ? `draggable="true"` : ""}>
+                              <div class="wx-contact-row account-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}" ${isSelectedProv && canReorder ? `draggable="true"` : ""} role="button" tabindex="0">
                                 <div class="wx-contact-avatar ${isAlertSub ? "warn" : ""}">
                                   ${(() => {
                                     const av = resolveAccountAvatarUrl(acc);
-                                    return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" />` : `<span>${escapeHtml(computeAvatarText(acc))}</span>`;
+                                    return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" width="40" height="40" />` : `<span>${escapeHtml(computeAvatarText(acc))}</span>`;
                                   })()}
                                   ${renderPresencePip(presence)}
                                 </div>
@@ -2863,8 +2866,8 @@ function renderDesktopContactsTab(
                                   ${renderSidebarQuotaStrip(acc, sidebarQuota)}
                                 </div>
                                 <div class="wx-row-ops row-ops">
-                                  <button class="wx-row-op-btn" data-provider-id="${escapeHtml(acc.providerId)}" data-rename-uuid="${escapeHtml(acc.uuid)}" title="${tHtml("编辑")}" type="button">${ICON_EDIT}</button>
-                                  <button class="wx-row-op-btn danger" data-provider-id="${escapeHtml(acc.providerId)}" data-remove-uuid="${escapeHtml(acc.uuid)}" title="${tHtml("移除")}" type="button">${ICON_TRASH}</button>
+                                  <button class="wx-row-op-btn" data-provider-id="${escapeHtml(acc.providerId)}" data-rename-uuid="${escapeHtml(acc.uuid)}" title="${tHtml("编辑")}" aria-label="${tHtml("编辑")}" type="button">${ICON_EDIT}</button>
+                                  <button class="wx-row-op-btn danger" data-provider-id="${escapeHtml(acc.providerId)}" data-remove-uuid="${escapeHtml(acc.uuid)}" title="${tHtml("移除")}" aria-label="${tHtml("移除")}" type="button">${ICON_TRASH}</button>
                                 </div>
                               </div>
                             `;
@@ -2888,12 +2891,12 @@ function renderDesktopContactsTab(
   const extCollapsed = !q && desktopCollapsedGroups.has("ext:all");
   const extSectionHtml = `
     <div class="wx-contact-section">
-      <div class="wx-group-head" data-toggle-desktop-group="ext:all">
+      <div class="wx-group-head" data-toggle-desktop-group="ext:all" role="button" tabindex="0">
         <span class="wx-chevron">${extCollapsed ? ICON_CHEVRON_RIGHT : ICON_CHEVRON_DOWN}</span>
         <span class="wx-group-icon-pill ext">AI</span>
         <span class="wx-group-title">${tHtml("API / CLI 智能体")}</span>
         <span class="wx-group-count">${extAgents.length}</span>
-        <button class="wx-group-add-btn" data-desktop-quick-action="external" title="${tHtml("管理 API / CLI")}" type="button">${ICON_EDIT}</button>
+        <button class="wx-group-add-btn" data-desktop-quick-action="external" title="${tHtml("管理 API / CLI")}" aria-label="${tHtml("管理 API / CLI")}" type="button">${ICON_EDIT}</button>
       </div>
       ${
         extCollapsed
@@ -2910,7 +2913,7 @@ function renderDesktopContactsTab(
                           state.activeAccount?.providerId === pid &&
                           state.activeAccount?.uuid === e.id;
                         return `
-                          <div class="wx-contact-row ${active ? "active" : ""}" data-desktop-ext-id="${escapeHtml(e.id)}">
+                          <div class="wx-contact-row ${active ? "active" : ""}" data-desktop-ext-id="${escapeHtml(e.id)}" role="button" tabindex="0">
                             <div class="wx-contact-avatar wx-ext-avatar">
                               <span>${escapeHtml(Array.from(e.name.trim())[0] || "A")}</span>
                               ${active ? `<span class="wx-online-pip"></span>` : ""}
@@ -2938,12 +2941,12 @@ function renderDesktopContactsTab(
   const groupsCollapsed = !q && desktopCollapsedGroups.has("groups:all");
   const groupsSectionHtml = `
     <div class="wx-contact-section">
-      <div class="wx-group-head" data-toggle-desktop-group="groups:all">
+      <div class="wx-group-head" data-toggle-desktop-group="groups:all" role="button" tabindex="0">
         <span class="wx-chevron">${groupsCollapsed ? ICON_CHEVRON_RIGHT : ICON_CHEVRON_DOWN}</span>
         <span class="wx-group-icon-pill group">${ICON_GROUP}</span>
         <span class="wx-group-title">${tHtml("多 AI 协同群聊")}</span>
         <span class="wx-group-count">${matchedGroups.length}</span>
-        <button class="wx-group-add-btn" data-desktop-quick-action="create-group" title="${tHtml("发起新群聊")}" type="button">${ICON_PLUS}</button>
+        <button class="wx-group-add-btn" data-desktop-quick-action="create-group" title="${tHtml("发起新群聊")}" aria-label="${tHtml("发起新群聊")}" type="button">${ICON_PLUS}</button>
       </div>
       ${
         groupsCollapsed
@@ -2956,7 +2959,7 @@ function renderDesktopContactsTab(
                       .map((g) => {
                         const active = viewMode === "groups" && state.activeGroupId === g.id;
                         return `
-                          <div class="wx-contact-row ${active ? "active" : ""}" data-select-group-id="${escapeHtml(g.id)}">
+                          <div class="wx-contact-row ${active ? "active" : ""}" data-select-group-id="${escapeHtml(g.id)}" role="button" tabindex="0">
                             <div class="wx-contact-avatar wx-group-avatar-wrap">
                               ${renderGroupAvatarGrid(state, g, "mini")}
                             </div>
@@ -3075,7 +3078,7 @@ function renderDesktopPoolsTab(state: ManagerSnapshot, query: string): string {
                ${directCustomProxies
                  .map(
                    (a) => `
-                 <div class="wx-contact-row" data-provider-id="${escapeHtml(a.providerId)}" data-switch-uuid="${escapeHtml(a.uuid)}">
+                 <div class="wx-contact-row" data-provider-id="${escapeHtml(a.providerId)}" data-switch-uuid="${escapeHtml(a.uuid)}" role="button" tabindex="0">
                    <div class="wx-contact-avatar"><span>${escapeHtml(computeAvatarText(a))}</span></div>
                    <div class="wx-contact-meta">
                      <div class="wx-contact-name">${escapeHtml(a.alias)}</div>
@@ -3113,10 +3116,10 @@ function renderDesktopMiddleColumn(state: ManagerSnapshot, provider: ProviderInf
       <div class="wx-search-bar" data-wx-drag="1">
         <div class="wx-search-box">
           <span class="wx-search-icon">${ICON_SEARCH}</span>
-          <input id="desktop-search-input" class="wx-search-input" type="text" placeholder="${placeholder}" value="${escapeHtml(desktopSearchQuery)}" autocomplete="off" />
-          ${desktopSearchQuery ? `<button id="desktop-search-clear" class="wx-search-clear" title="${tHtml("清除搜索")}" type="button">×</button>` : ""}
+          <input id="desktop-search-input" class="wx-search-input" type="text" placeholder="${placeholder}" aria-label="${placeholder}" value="${escapeHtml(desktopSearchQuery)}" autocomplete="off" />
+          ${desktopSearchQuery ? `<button id="desktop-search-clear" class="wx-search-clear" title="${tHtml("清除搜索")}" aria-label="${tHtml("清除搜索")}" type="button">×</button>` : ""}
         </div>
-        <button id="desktop-quick-plus-btn" class="wx-plus-btn ${desktopQuickMenuOpen ? "active" : ""}" title="${tHtml("快速新建 / 管理")}" type="button">${ICON_PLUS}</button>
+        <button id="desktop-quick-plus-btn" class="wx-plus-btn ${desktopQuickMenuOpen ? "active" : ""}" title="${tHtml("快速新建 / 管理")}" aria-label="${tHtml("快速新建 / 管理")}" type="button">${ICON_PLUS}</button>
       </div>
       ${renderDesktopQuickMenu(state)}
       ${desktopTab === "chats" ? renderChatPlatformFilterBar(state, "desktop") : ""}
@@ -3137,7 +3140,7 @@ function renderDesktopDetailDrawer(
   const closeHeader = `
     <div class="wx-drawer-header">
       <span>${tHtml("详情信息")}</span>
-      <button id="desktop-drawer-close-btn" class="wx-drawer-close" title="${tHtml("收起详情")}" type="button">×</button>
+      <button id="desktop-drawer-close-btn" class="wx-drawer-close" title="${tHtml("收起详情")}" aria-label="${tHtml("收起详情")}" type="button">×</button>
     </div>
   `;
 
@@ -3185,7 +3188,7 @@ function renderDesktopDetailDrawer(
                     <span class="wx-drawer-grid-avatar">
                       ${(() => {
                         const av = resolveAccountAvatarUrl(accRec);
-                        return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" />` : `<span>${escapeHtml(ch.toUpperCase())}</span>`;
+                        return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" width="40" height="40" />` : `<span>${escapeHtml(ch.toUpperCase())}</span>`;
                       })()}
                       ${mPresence ? renderPresencePip(mPresence) : ""}
                     </span>
@@ -3282,7 +3285,7 @@ function renderDesktopDetailDrawer(
             <span class="wx-drawer-name" title="${escapeHtml(acc.alias)}">${escapeHtml(acc.alias)}</span>
             <span class="wx-brand-tag">${escapeHtml(prov?.shortName ?? acc.providerId)}</span>
           </div>
-          <div class="wx-drawer-kv"><span>${tHtml("运行模式")}</span><strong>${acc.providerId === "cue" || acc.providerId === "xiaodou" || acc.providerId === "dot" ? t("⚡ 纯原生协议") : lightweight ? t("⚡ 轻量原生协议") : t("网页隔离模式")}</strong></div>
+          <div class="wx-drawer-kv"><span>${tHtml("运行模式")}</span><strong>${acc.providerId === "cue" || acc.providerId === "xiaodou" || acc.providerId === "dot" ? t("纯原生协议") : lightweight ? t("轻量原生协议") : t("网页隔离模式")}</strong></div>
           <div class="wx-drawer-kv"><span>${tHtml("账号状态")}</span><strong class="${presence.state === "offline" || presence.state === "limited" ? "text-warn" : ""}" title="${escapeHtml(`${presence.label}${presence.resetText ? ` (${presence.resetText})` : ""}`)}">${escapeHtml(presence.label)}${presence.resetText ? ` (${escapeHtml(presence.resetText)})` : ""}</strong></div>
           ${cookieExp ? `<div class="wx-drawer-kv"><span>Cookie</span><strong class="${cookieExp.tone === "critical" || cookieExp.tone === "expired" ? "text-warn" : ""}" title="${escapeHtml(cookieExp.tooltip)}">${escapeHtml(cookieExp.shortText)}</strong></div>` : ""}
         </div>
@@ -3394,7 +3397,7 @@ function renderDesktopStageArea(
     const modeHtml = supportsLightweight
       ? `
         <div class="wx-mode-seg" role="group" aria-label="${tHtml("对话模式切换")}">
-          <button class="wx-mode-opt" data-provider-id="${escapeHtml(activeAcc.providerId)}" data-toggle-lightweight-uuid="${escapeHtml(activeAcc.uuid)}" data-lightweight-enabled="0" title="${tHtml("切换到轻量原生协议对话")}" type="button">${tHtml("⚡ 协议")}</button>
+          <button class="wx-mode-opt" data-provider-id="${escapeHtml(activeAcc.providerId)}" data-toggle-lightweight-uuid="${escapeHtml(activeAcc.uuid)}" data-lightweight-enabled="0" title="${tHtml("切换到轻量原生协议对话")}" type="button">${tHtml("协议")}</button>
           <span class="wx-mode-opt active">${tHtml("网页")}</span>
         </div>
       `
@@ -3418,8 +3421,8 @@ function renderDesktopStageArea(
             ${routeLabel ? `<span class="wx-stage-route-pill">${escapeHtml(routeLabel)}</span>` : ""}
           </div>
           <div class="wx-stage-actions">
-            <button class="wx-hdr-btn icon-only" data-provider-id="${escapeHtml(activeAcc.providerId)}" data-reload-uuid="${escapeHtml(activeAcc.uuid)}" type="button" title="${tHtml("刷新网页")}">${ICON_REFRESH}</button>
-            <button id="desktop-drawer-toggle-btn" class="wx-hdr-btn icon-only ${drawerOpen ? "active" : ""}" type="button" title="${drawerOpen ? t("收起详情面板") : t("展开详情面板")}">${ICON_MORE_DOTS}</button>
+            <button class="wx-hdr-btn icon-only" data-provider-id="${escapeHtml(activeAcc.providerId)}" data-reload-uuid="${escapeHtml(activeAcc.uuid)}" type="button" title="${tHtml("刷新网页")}" aria-label="${tHtml("刷新网页")}">${ICON_REFRESH}</button>
+            <button id="desktop-drawer-toggle-btn" class="wx-hdr-btn icon-only ${drawerOpen ? "active" : ""}" type="button" title="${drawerOpen ? t("收起详情面板") : t("展开详情面板")}" aria-label="${drawerOpen ? tHtml("收起详情面板") : tHtml("展开详情面板")}">${ICON_MORE_DOTS}</button>
             ${winControls}
           </div>
         </header>
@@ -3444,7 +3447,7 @@ function renderDesktopStageArea(
           ${winControls}
           ${
             hasTarget && state.conflicts.length === 0
-              ? `<button id="desktop-drawer-toggle-btn" class="wx-drawer-corner-btn ${drawerOpen ? "active" : ""}" type="button" title="${drawerOpen ? t("收起详情面板") : t("展开详情面板")}">${ICON_MORE_DOTS}</button>`
+              ? `<button id="desktop-drawer-toggle-btn" class="wx-drawer-corner-btn ${drawerOpen ? "active" : ""}" type="button" title="${drawerOpen ? t("收起详情面板") : t("展开详情面板")}" aria-label="${drawerOpen ? tHtml("收起详情面板") : tHtml("展开详情面板")}">${ICON_MORE_DOTS}</button>`
               : ""
           }
         </div>
@@ -3678,7 +3681,7 @@ function renderMemberAvatarNode(
   }
   const avUrl = resolveAccountAvatarUrl(acc);
   if (avUrl) {
-    return `<div class="avatar has-photo ${escapeHtml(extraClass)}"><img src="${escapeHtml(avUrl)}" class="avatar-photo" alt="" draggable="false" /></div>`;
+    return `<div class="avatar has-photo ${escapeHtml(extraClass)}"><img src="${escapeHtml(avUrl)}" class="avatar-photo" alt="" width="36" height="36" draggable="false" /></div>`;
   }
   const cls = acc ? acc.providerId : "custom";
   const initial = Array.from((acc?.alias || fallbackName).trim())[0]?.toUpperCase() || "#";
@@ -3693,7 +3696,7 @@ function renderProviderLogo(provider: ProviderInfo, extraClass = ""): string {
   const cfg = PROVIDER_LOGOS[provider.id];
   if (cfg) {
     const cls = `${extraClass} ${cfg.fullBleed ? "full-bleed" : ""} ${cfg.monoDark ? "mono-dark-logo" : ""}`.trim();
-    return `<img src="${cfg.src}" alt="${escapeHtml(provider.shortName)}" class="${cls}" draggable="false" />`;
+    return `<img src="${cfg.src}" alt="${escapeHtml(provider.shortName)}" class="${cls}" width="20" height="20" draggable="false" />`;
   }
   const initial = Array.from(provider.shortName.trim())[0]?.toUpperCase() || "A";
   const color = provider.isCustom ? customProviderBadgeColor(provider.id) : "";
@@ -4624,11 +4627,11 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
         <div class="community-qr-grid">
           <div class="community-qr-item">
             <div class="community-qr-label">${tHtml("QQ 交流群")}</div>
-            <div class="community-qr-frame"><img src="${escapeHtml(qqQrSrc)}" alt="${tHtml("QQ交流群二维码")}" class="community-qr-img" /></div>
+            <div class="community-qr-frame"><img src="${escapeHtml(qqQrSrc)}" alt="${tHtml("QQ交流群二维码")}" class="community-qr-img" width="160" height="160" /></div>
           </div>
           <div class="community-qr-item">
             <div class="community-qr-label">${tHtml("微信交流群")}</div>
-            <div class="community-qr-frame"><img src="${escapeHtml(wechatQrSrc)}" alt="${tHtml("微信交流群二维码")}" class="community-qr-img" /></div>
+            <div class="community-qr-frame"><img src="${escapeHtml(wechatQrSrc)}" alt="${tHtml("微信交流群二维码")}" class="community-qr-img" width="160" height="160" /></div>
           </div>
         </div>
       `;
@@ -4733,14 +4736,14 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                 ? `
               <div class="sync-privacy-note">${tHtml("不收集任何用户数据：每次同步均在本地随机生成一次性 256-bit 密钥进行 AES-256-GCM 端到端加密，密钥仅包含在二维码/同步串中，绝不上传服务端；服务端仅临时暂存纯密文，无法解密，3 分钟或拉取完成后立即销毁。")}</div>
               <div class="sync-inline-row">
-                <input id="sync-relay-url" class="modal-input" maxlength="260" placeholder="${tHtml("官网或自建 Cloudflare Worker 地址（https://...）")}" value="${escapeHtml(modal.relayUrlDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
+                <input id="sync-relay-url" class="modal-input" maxlength="260" placeholder="${tHtml("官网或自建 Cloudflare Worker 地址（https://...）")}" aria-label="${tHtml("官网或自建 Cloudflare Worker 地址（https://...）")}" value="${escapeHtml(modal.relayUrlDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
                 <button id="sync-lan-start-btn" class="btn primary" type="button" ${busyAny ? "disabled" : ""}>${modal.lanShareBusy ? t("上传密文中...") : isRelayActive ? t("重新生成") : t("生成随机加密中转码")}</button>
               </div>
             `
                 : `
               <div class="modal-hint">${tHtml("默认仅通过本地局域网点对点直连（3 分钟或最多 3 次拉取后自动关闭）。")}</div>
               <div class="sync-inline-row">
-                <input id="sync-lan-share-pass" class="modal-input" maxlength="64" placeholder="${tHtml("同步口令（留空自动生成 6 位数字 PIN）")}" value="${escapeHtml(modal.lanSharePassDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
+                <input id="sync-lan-share-pass" class="modal-input" maxlength="64" placeholder="${tHtml("同步口令（留空自动生成 6 位数字 PIN）")}" aria-label="${tHtml("同步口令（留空自动生成 6 位数字 PIN）")}" value="${escapeHtml(modal.lanSharePassDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
                 <button id="sync-lan-start-btn" class="btn primary" type="button" ${busyAny ? "disabled" : ""}>${modal.lanShareBusy ? t("开启中...") : shareInfo && !isRelayActive ? t("重新开启") : t("开启共享")}</button>
               </div>
             `
@@ -4776,9 +4779,9 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                 ? `<button id="sync-lan-scan-btn" class="btn primary sync-scan-btn" type="button" ${busyAny ? "disabled" : ""}>${ICON_QR_SCAN}<span>${modal.lanScanBusy ? t("正在识别并同步...") : t("扫码直接同步")}</span></button>`
                 : ""
             }
-            <input id="sync-lan-pull-addr" class="modal-input" maxlength="512" placeholder="${tHtml("输入局域网地址或粘贴 maam-sync:// 同步串（支持局域网与中转码）")}" value="${escapeHtml(modal.lanPullAddrDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
+            <input id="sync-lan-pull-addr" class="modal-input" maxlength="512" placeholder="${tHtml("输入局域网地址或粘贴 maam-sync:// 同步串（支持局域网与中转码）")}" aria-label="${tHtml("输入局域网地址或粘贴 maam-sync:// 同步串（支持局域网与中转码）")}" value="${escapeHtml(modal.lanPullAddrDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
             <div class="sync-inline-row">
-              <input id="sync-lan-pull-pass" class="modal-input" maxlength="128" placeholder="${tHtml("口令或二维码自动填入的端到端密钥片段")}" value="${escapeHtml(modal.lanPullPassDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
+              <input id="sync-lan-pull-pass" class="modal-input" maxlength="128" placeholder="${tHtml("口令或二维码自动填入的端到端密钥片段")}" aria-label="${tHtml("口令或二维码自动填入的端到端密钥片段")}" value="${escapeHtml(modal.lanPullPassDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
               <button id="sync-lan-pull-btn" class="btn primary" type="button" ${busyAny ? "disabled" : ""}>${modal.lanPullBusy ? t("拉取中...") : t("拉取并合并")}</button>
             </div>
           </div>
@@ -4788,13 +4791,13 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
           <div class="sync-section">
             <div class="sync-section-title">${tHtml("WebDAV 服务器配置")}</div>
             <div class="modal-hint">${tHtml("支持坚果云、Nextcloud、AList / OpenList、NAS 等标准 WebDAV（公网需使用 HTTPS，局域网可用 HTTP）。连接或同步成功后会自动记住地址与凭据。")}</div>
-            <input id="sync-webdav-url" class="modal-input" maxlength="512" placeholder="${tHtml("WebDAV 地址（如 https://dav.jianguoyun.com/dav/diehao/）")}" value="${escapeHtml(modal.webdavUrlDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
+            <input id="sync-webdav-url" class="modal-input" maxlength="512" placeholder="${tHtml("WebDAV 地址（如 https://dav.jianguoyun.com/dav/diehao/）")}" aria-label="${tHtml("WebDAV 地址（如 https://dav.jianguoyun.com/dav/diehao/）")}" value="${escapeHtml(modal.webdavUrlDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
             <div class="sync-inline-row">
-              <input id="sync-webdav-user" class="modal-input" maxlength="128" placeholder="${tHtml("用户名 / 邮箱")}" value="${escapeHtml(modal.webdavUserDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
-              <input id="sync-webdav-pass" class="modal-input" type="password" maxlength="256" placeholder="${tHtml("应用密码")}" value="${escapeHtml(modal.webdavPassDraft)}" autocomplete="off" ${busyAny ? "disabled" : ""} />
+              <input id="sync-webdav-user" class="modal-input" maxlength="128" placeholder="${tHtml("用户名 / 邮箱")}" aria-label="${tHtml("用户名 / 邮箱")}" value="${escapeHtml(modal.webdavUserDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
+              <input id="sync-webdav-pass" class="modal-input" type="password" maxlength="256" placeholder="${tHtml("应用密码")}" aria-label="${tHtml("应用密码")}" value="${escapeHtml(modal.webdavPassDraft)}" autocomplete="off" ${busyAny ? "disabled" : ""} />
             </div>
             <div class="sync-inline-row">
-              <input id="sync-webdav-filename" class="modal-input" maxlength="128" placeholder="${tHtml("同步文件名（默认 maam-sync.maam）")}" value="${escapeHtml(modal.webdavFilenameDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
+              <input id="sync-webdav-filename" class="modal-input" maxlength="128" placeholder="${tHtml("同步文件名（默认 maam-sync.maam）")}" aria-label="${tHtml("同步文件名（默认 maam-sync.maam）")}" value="${escapeHtml(modal.webdavFilenameDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
               <button id="sync-webdav-test-btn" class="btn" type="button" ${busyAny ? "disabled" : ""}>${modal.webdavTestBusy ? t("测试中...") : t("测试连接")}</button>
             </div>
             ${modal.webdavHint ? `<div class="modal-hint">${escapeHtml(modal.webdavHint)}</div>` : ""}
@@ -4802,7 +4805,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
           <div class="sync-section">
             <div class="sync-section-title">${tHtml("端到端加密上传与增量拉取")}</div>
             <div class="sync-privacy-note">${tHtml("所有账号、时区、群聊与 Cookie（代理配置按上方开关决定）均在本地使用 AES-256-GCM 加密后上传，WebDAV 网盘仅保存密文（自动同步口令仅安全保存于本机，不上传服务端）；拉取采用增量合并，不删除本机已有账号。")}</div>
-            <input id="sync-webdav-sync-pass" class="modal-input" type="password" maxlength="128" placeholder="${tHtml("设置/输入端到端加密口令（至少 4 位，两端需一致）")}" value="${escapeHtml(modal.webdavSyncPassDraft)}" autocomplete="off" ${busyAny ? "disabled" : ""} />
+            <input id="sync-webdav-sync-pass" class="modal-input" type="password" maxlength="128" placeholder="${tHtml("设置/输入端到端加密口令（至少 4 位，两端需一致）")}" aria-label="${tHtml("设置/输入端到端加密口令（至少 4 位，两端需一致）")}" value="${escapeHtml(modal.webdavSyncPassDraft)}" autocomplete="off" ${busyAny ? "disabled" : ""} />
             <div class="sync-ops-row">
               <button id="sync-webdav-push-btn" class="btn primary" type="button" ${busyAny ? "disabled" : ""}>${modal.webdavPushBusy ? t("加密上传中...") : t("加密上传到 WebDAV")}</button>
               <button id="sync-webdav-pull-btn" class="btn" type="button" ${busyAny ? "disabled" : ""}>${modal.webdavPullBusy ? t("拉取解密中...") : t("从 WebDAV 拉取并合并")}</button>
@@ -4850,7 +4853,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
             <div class="sync-section-title">${tHtml("导出加密备份（.maam）")}</div>
             <div class="modal-hint">${tHtml("AES-256-GCM 端到端加密包含所有账号、时区、群聊与 Cookie 登录态（代理配置按上方开关决定）。")}</div>
             <div class="sync-inline-row">
-              <input id="sync-file-export-pass" class="modal-input" type="password" maxlength="128" placeholder="${tHtml("设置加密口令（至少 4 位）")}" value="${escapeHtml(modal.fileExportPassDraft)}" autocomplete="off" ${busyAny ? "disabled" : ""} />
+              <input id="sync-file-export-pass" class="modal-input" type="password" maxlength="128" placeholder="${tHtml("设置加密口令（至少 4 位）")}" aria-label="${tHtml("设置加密口令（至少 4 位）")}" value="${escapeHtml(modal.fileExportPassDraft)}" autocomplete="off" ${busyAny ? "disabled" : ""} />
               <button id="sync-file-export-btn" class="btn primary" type="button" ${busyAny ? "disabled" : ""}>${modal.fileExportBusy ? t("导出中...") : t("导出备份")}</button>
             </div>
             ${
@@ -4872,7 +4875,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
             ${modal.fileImportFileName ? `<div class="modal-hint">${tHtml("已读取文件：{0}", escapeHtml(modal.fileImportFileName))}</div>` : ""}
             <textarea id="sync-file-import-json" class="modal-textarea compact-cookie-textarea" rows="3" placeholder="${tHtml("或直接在此粘贴 .maam 加密备份全文")}" spellcheck="false" ${busyAny ? "disabled" : ""}>${escapeHtml(modal.fileImportJsonDraft)}</textarea>
             <div class="sync-inline-row">
-              <input id="sync-file-import-pass" class="modal-input" type="password" maxlength="128" placeholder="${tHtml("输入备份时的解密口令")}" value="${escapeHtml(modal.fileImportPassDraft)}" autocomplete="off" ${busyAny ? "disabled" : ""} />
+              <input id="sync-file-import-pass" class="modal-input" type="password" maxlength="128" placeholder="${tHtml("输入备份时的解密口令")}" aria-label="${tHtml("输入备份时的解密口令")}" value="${escapeHtml(modal.fileImportPassDraft)}" autocomplete="off" ${busyAny ? "disabled" : ""} />
               <button id="sync-file-import-btn" class="btn primary" type="button" ${busyAny ? "disabled" : ""}>${modal.fileImportBusy ? t("导入中...") : t("解密并导入")}</button>
             </div>
           </div>
@@ -4960,7 +4963,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
               </div>
             </div>
             <div class="notify-sound-row">
-              <span class="notify-sound-label">${tHtml("群聊界面风格")}</span>
+              <span class="notify-sound-label">${tHtml("应用界面风格")}</span>
               <div class="notify-sound-presets">
                 ${GROUP_CHAT_STYLES.map(
                   (st) =>
@@ -4971,7 +4974,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
             <div class="notify-sound-row">
               <span class="notify-sound-label">${tHtml("默认群聊壁纸")}</span>
               <div class="notify-sound-controls chat-wp-controls">
-                ${globalGroupWallpaper ? `<img class="chat-wp-thumb" src="${escapeHtml(globalGroupWallpaper.dataUrl)}" alt="" />` : ""}
+                ${globalGroupWallpaper ? `<img class="chat-wp-thumb" src="${escapeHtml(globalGroupWallpaper.dataUrl)}" alt="" width="56" height="56" />` : ""}
                 <input id="modal-global-wp-file" type="file" accept="image/*" hidden />
                 <button id="modal-global-wp-upload-btn" class="btn mini-test-btn" type="button" ${saving ? "disabled" : ""}>${globalGroupWallpaper ? tHtml("更换壁纸") : tHtml("上传壁纸")}</button>
                 ${globalGroupWallpaper ? `<button id="modal-global-wp-clear-btn" class="btn mini-test-btn danger-text" type="button" ${saving ? "disabled" : ""}>${tHtml("清除")}</button>` : ""}
@@ -4988,7 +4991,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                   </div>`
                 : ""
             }
-            <div class="modal-hint">${tHtml("浅色/深色主题由应用外观统一控制；所有聊天风格会自动适配当前明暗主题。群聊也可在编辑群资料时单独设置专属壁纸。")}</div>
+            <div class="modal-hint">${tHtml("浅色/深色主题由应用外观统一控制；所选界面风格会同步作用于会话列表、私聊、群聊与导航栏。群聊也可在编辑群资料时单独设置专属壁纸。")}</div>
           </div>
           <div class="notify-sound-panel">
             <div class="notify-sound-row">
@@ -5447,7 +5450,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       : "";
 
     const groupAvatarPreviewHtml = gModal.avatarDraft
-      ? `<div class="wx-group-photo-avatar modal-preview"><img src="${escapeHtml(gModal.avatarDraft)}" alt="" /></div>`
+      ? `<div class="wx-group-photo-avatar modal-preview"><img src="${escapeHtml(gModal.avatarDraft)}" alt="" width="48" height="48" /></div>`
       : gModal.group
         ? renderGroupAvatarGrid(state, { ...gModal.group, avatarDataUrl: null }, "modal-preview")
         : `<div class="wx-group-grid-empty modal-preview">${tHtml("群")}</div>`;
@@ -5470,7 +5473,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
           <div class="group-wp-modal-row">
             <span class="group-wp-modal-label">${tHtml("本群专属壁纸（可选）")}</span>
             <div class="group-wp-modal-ops">
-              ${gModal.wallpaperDraft ? `<img class="chat-wp-thumb" src="${escapeHtml(gModal.wallpaperDraft)}" alt="" />` : ""}
+              ${gModal.wallpaperDraft ? `<img class="chat-wp-thumb" src="${escapeHtml(gModal.wallpaperDraft)}" alt="" width="56" height="56" />` : ""}
               <input id="modal-group-wp-file" type="file" accept="image/*" hidden />
               <button id="modal-group-wp-btn" class="mini-btn" type="button" ${saving ? "disabled" : ""}>${gModal.wallpaperDraft ? tHtml("更换壁纸") : tHtml("上传本群壁纸")}</button>
               ${
@@ -5557,8 +5560,8 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
         <div class="skills-list">${skillsHtml}</div>
         <div class="skill-editor-box">
           <div class="skill-editor-title">${kModal.editingSkillId ? t("编辑共享技能") : t("添加自定义技能")}</div>
-          <input id="modal-skill-name-input" class="modal-input" maxlength="48" placeholder="${tHtml("技能名称（如：代码审查规范）")}" value="${escapeHtml(kModal.skillNameDraft)}" ${saving ? "disabled" : ""} />
-          <input id="modal-skill-desc-input" class="modal-input" maxlength="120" placeholder="${tHtml("简短说明（选填）")}" value="${escapeHtml(kModal.skillDescDraft)}" ${saving ? "disabled" : ""} />
+          <input id="modal-skill-name-input" class="modal-input" maxlength="48" placeholder="${tHtml("技能名称（如：代码审查规范）")}" aria-label="${tHtml("技能名称（如：代码审查规范）")}" value="${escapeHtml(kModal.skillNameDraft)}" ${saving ? "disabled" : ""} />
+          <input id="modal-skill-desc-input" class="modal-input" maxlength="120" placeholder="${tHtml("简短说明（选填）")}" aria-label="${tHtml("简短说明（选填）")}" value="${escapeHtml(kModal.skillDescDraft)}" ${saving ? "disabled" : ""} />
           <textarea id="modal-skill-content-input" class="modal-textarea" rows="3" maxlength="2000" placeholder="${tHtml("输入注入给各 AI 成员的技能指令原文…")}" ${saving ? "disabled" : ""}>${escapeHtml(kModal.skillContentDraft)}</textarea>
           <div class="skill-editor-actions">
             ${kModal.editingSkillId ? `<button id="modal-skill-cancel-edit-btn" class="mini-btn" type="button" ${saving ? "disabled" : ""}>${tHtml("取消编辑")}</button>` : ""}
@@ -5630,6 +5633,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                 data-role-provider="${escapeHtml(m.providerId)}"
                 data-role-uuid="${escapeHtml(m.uuid)}"
                 placeholder="${tHtml("成员分工（如：前端性能优化与交互评审）")}"
+                aria-label="${tHtml("成员分工（如：前端性能优化与交互评审）")}"
                 value="${escapeHtml(curRole)}"
                 ${saving ? "disabled" : ""}
               />
@@ -5742,14 +5746,14 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
     const fieldsHtml =
       eModal.formKind === "openai_api"
         ? `
-          <input id="ext-agent-url-input" class="modal-input" maxlength="260" placeholder="${tHtml("Base URL（例如 https://api.deepseek.com/v1 或 http://127.0.0.1:11434/v1）")}" value="${escapeHtml(eModal.baseUrlDraft)}" ${saving ? "disabled" : ""} />
-          <input id="ext-agent-key-input" class="modal-input" maxlength="512" type="password" placeholder="${tHtml("API Key（本机 Ollama 可留空）")}" value="${escapeHtml(eModal.apiKeyDraft)}" ${saving ? "disabled" : ""} />
-          <input id="ext-agent-model-input" class="modal-input" maxlength="120" placeholder="${tHtml("模型名称（例如 gpt-4o / deepseek-chat / qwen2.5:14b）")}" value="${escapeHtml(eModal.modelDraft)}" ${saving ? "disabled" : ""} />
+          <input id="ext-agent-url-input" class="modal-input" maxlength="260" placeholder="${tHtml("Base URL（例如 https://api.deepseek.com/v1 或 http://127.0.0.1:11434/v1）")}" aria-label="${tHtml("Base URL（例如 https://api.deepseek.com/v1 或 http://127.0.0.1:11434/v1）")}" value="${escapeHtml(eModal.baseUrlDraft)}" ${saving ? "disabled" : ""} />
+          <input id="ext-agent-key-input" class="modal-input" maxlength="512" type="password" placeholder="${tHtml("API Key（本机 Ollama 可留空）")}" aria-label="${tHtml("API Key（本机 Ollama 可留空）")}" value="${escapeHtml(eModal.apiKeyDraft)}" ${saving ? "disabled" : ""} />
+          <input id="ext-agent-model-input" class="modal-input" maxlength="120" placeholder="${tHtml("模型名称（例如 gpt-4o / deepseek-chat / qwen2.5:14b）")}" aria-label="${tHtml("模型名称（例如 gpt-4o / deepseek-chat / qwen2.5:14b）")}" value="${escapeHtml(eModal.modelDraft)}" ${saving ? "disabled" : ""} />
         `
         : `
-          <input id="ext-agent-cmd-input" class="modal-input" maxlength="260" placeholder="${tHtml("CLI 命令（例如 claude / codex / gemini）")}" value="${escapeHtml(eModal.commandDraft)}" ${saving ? "disabled" : ""} />
-          <input id="ext-agent-args-input" class="modal-input" maxlength="400" placeholder="${tHtml("命令参数，空格分隔（例如 -p 或 exec {prompt}；无 {prompt} 时走 stdin）")}" value="${escapeHtml(eModal.argsDraft)}" ${saving ? "disabled" : ""} />
-          <input id="ext-agent-workdir-input" class="modal-input" maxlength="260" placeholder="${tHtml("工作目录（选填，例如 /Users/name/project）")}" value="${escapeHtml(eModal.workdirDraft)}" ${saving ? "disabled" : ""} />
+          <input id="ext-agent-cmd-input" class="modal-input" maxlength="260" placeholder="${tHtml("CLI 命令（例如 claude / codex / gemini）")}" aria-label="${tHtml("CLI 命令（例如 claude / codex / gemini）")}" value="${escapeHtml(eModal.commandDraft)}" ${saving ? "disabled" : ""} />
+          <input id="ext-agent-args-input" class="modal-input" maxlength="400" placeholder="${tHtml("命令参数，空格分隔（例如 -p 或 exec {prompt}；无 {prompt} 时走 stdin）")}" aria-label="${tHtml("命令参数，空格分隔（例如 -p 或 exec {prompt}；无 {prompt} 时走 stdin）")}" value="${escapeHtml(eModal.argsDraft)}" ${saving ? "disabled" : ""} />
+          <input id="ext-agent-workdir-input" class="modal-input" maxlength="260" placeholder="${tHtml("工作目录（选填，例如 /Users/name/project）")}" aria-label="${tHtml("工作目录（选填，例如 /Users/name/project）")}" value="${escapeHtml(eModal.workdirDraft)}" ${saving ? "disabled" : ""} />
         `;
 
     return `
@@ -5770,7 +5774,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                 <button class="mini-btn ${eModal.formKind === "local_cli" ? "primary-text" : ""}" data-ext-kind="local_cli" type="button" ${saving ? "disabled" : ""}>${tHtml("本地 CLI")}</button>
               </div>
             </div>
-            <input id="ext-agent-name-input" class="modal-input" maxlength="40" placeholder="${tHtml("群聊显示名称（如：Claude-Code / DeepSeek）")}" value="${escapeHtml(eModal.nameDraft)}" ${saving ? "disabled" : ""} />
+            <input id="ext-agent-name-input" class="modal-input" maxlength="40" placeholder="${tHtml("群聊显示名称（如：Claude-Code / DeepSeek）")}" aria-label="${tHtml("群聊显示名称（如：Claude-Code / DeepSeek）")}" value="${escapeHtml(eModal.nameDraft)}" ${saving ? "disabled" : ""} />
             ${fieldsHtml}
             <div class="skill-editor-actions">
               ${eModal.editingId ? `<button id="ext-agent-cancel-edit-btn" class="mini-btn" type="button" ${saving ? "disabled" : ""}>${tHtml("取消编辑")}</button>` : ""}
@@ -5965,7 +5969,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                   activeTab === "sub"
                     ? `
                       <div class="sync-inline-row">
-                        <input id="pool-sub-url-input" class="modal-input" maxlength="2048" placeholder="${tHtml("粘贴机场订阅链接（Clash / Base64）或 vless:// / ss:// 节点链接")}" value="${escapeHtml(ppModal.subUrlDraft)}" autocomplete="off" spellcheck="false" ${busyPool ? "disabled" : ""} />
+                        <input id="pool-sub-url-input" class="modal-input" maxlength="2048" placeholder="${tHtml("粘贴机场订阅链接（Clash / Base64）或 vless:// / ss:// 节点链接")}" aria-label="${tHtml("粘贴机场订阅链接（Clash / Base64）或 vless:// / ss:// 节点链接")}" value="${escapeHtml(ppModal.subUrlDraft)}" autocomplete="off" spellcheck="false" ${busyPool ? "disabled" : ""} />
                         <button id="pool-sub-fetch-btn" class="btn mini-test-btn" type="button" ${busyPool ? "disabled" : ""}>${subFetching ? t("解析中...") : t("拉取解析")}</button>
                       </div>
                       ${
@@ -5977,7 +5981,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                         ppModal.subNodes.length > 0
                           ? `
                             <div class="sync-inline-row pool-sub-filter-row">
-                              <input id="pool-sub-filter-input" class="modal-input" maxlength="80" placeholder="${tHtml("按地区/关键词过滤，如：美国|日本|新加坡")}" value="${escapeHtml(ppModal.subFilterDraft)}" ${busyPool ? "disabled" : ""} />
+                              <input id="pool-sub-filter-input" class="modal-input" maxlength="80" placeholder="${tHtml("按地区/关键词过滤，如：美国|日本|新加坡")}" aria-label="${tHtml("按地区/关键词过滤，如：美国|日本|新加坡")}" value="${escapeHtml(ppModal.subFilterDraft)}" ${busyPool ? "disabled" : ""} />
                               <button id="pool-sub-select-matched-btn" class="mini-link-btn" type="button" ${busyPool ? "disabled" : ""}>${tHtml("仅选匹配")}</button>
                               <button id="pool-sub-select-all-btn" class="mini-link-btn" type="button" ${busyPool ? "disabled" : ""}>${tHtml("全选")}</button>
                               <button id="pool-sub-clear-btn" class="mini-link-btn" type="button" ${busyPool ? "disabled" : ""}>${tHtml("清空")}</button>
@@ -6120,11 +6124,11 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
           </div>
           <div class="skill-editor-box">
             <div class="sync-inline-row">
-              <input id="custom-site-name" class="modal-input" maxlength="32" placeholder="${tHtml("站点名称（如 ChatGPT）")}" value="${escapeHtml(cpModal.nameDraft)}" ${saving ? "disabled" : ""} />
-              <input id="custom-site-short" class="modal-input" maxlength="12" placeholder="${tHtml("简称（如 GPT）")}" value="${escapeHtml(cpModal.shortNameDraft)}" ${saving ? "disabled" : ""} />
+              <input id="custom-site-name" class="modal-input" maxlength="32" placeholder="${tHtml("站点名称（如 ChatGPT）")}" aria-label="${tHtml("站点名称（如 ChatGPT）")}" value="${escapeHtml(cpModal.nameDraft)}" ${saving ? "disabled" : ""} />
+              <input id="custom-site-short" class="modal-input" maxlength="12" placeholder="${tHtml("简称（如 GPT）")}" aria-label="${tHtml("简称（如 GPT）")}" value="${escapeHtml(cpModal.shortNameDraft)}" ${saving ? "disabled" : ""} />
             </div>
-            <input id="custom-site-url" class="modal-input" maxlength="256" placeholder="${tHtml("入口网址（如 https://chatgpt.com/）")}" value="${escapeHtml(cpModal.entryUrlDraft)}" ${saving ? "disabled" : ""} />
-            <input id="custom-site-hosts" class="modal-input" maxlength="256" placeholder="${tHtml("附加 OAuth 登录域名（逗号分隔，如 accounts.google.com，可选）")}" value="${escapeHtml(cpModal.allowedHostsDraft)}" ${saving ? "disabled" : ""} />
+            <input id="custom-site-url" class="modal-input" maxlength="256" placeholder="${tHtml("入口网址（如 https://chatgpt.com/）")}" aria-label="${tHtml("入口网址（如 https://chatgpt.com/）")}" value="${escapeHtml(cpModal.entryUrlDraft)}" ${saving ? "disabled" : ""} />
+            <input id="custom-site-hosts" class="modal-input" maxlength="256" placeholder="${tHtml("附加 OAuth 登录域名（逗号分隔，如 accounts.google.com，可选）")}" aria-label="${tHtml("附加 OAuth 登录域名（逗号分隔，如 accounts.google.com，可选）")}" value="${escapeHtml(cpModal.allowedHostsDraft)}" ${saving ? "disabled" : ""} />
             <div class="skill-editor-actions">
               <button id="custom-site-save-btn" class="btn primary" type="button" ${saving ? "disabled" : ""}>${saving ? t("添加中...") : t("+ 添加自定义站点")}</button>
             </div>
@@ -6198,8 +6202,8 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
               <span class="skill-editor-title">${tModal.editingId ? t("编辑模板") : t("新增模板")}</span>
             </div>
             <div class="sync-inline-row">
-              <input id="tpl-shortcut-input" class="modal-input" maxlength="24" placeholder="${tHtml("指令缩写（如 sum / tr / code）")}" value="${escapeHtml(tModal.shortcutDraft)}" ${saving ? "disabled" : ""} />
-              <input id="tpl-title-input" class="modal-input" maxlength="40" placeholder="${tHtml("模板名称（如 总结要点）")}" value="${escapeHtml(tModal.titleDraft)}" ${saving ? "disabled" : ""} />
+              <input id="tpl-shortcut-input" class="modal-input" maxlength="24" placeholder="${tHtml("指令缩写（如 sum / tr / code）")}" aria-label="${tHtml("指令缩写（如 sum / tr / code）")}" value="${escapeHtml(tModal.shortcutDraft)}" ${saving ? "disabled" : ""} />
+              <input id="tpl-title-input" class="modal-input" maxlength="40" placeholder="${tHtml("模板名称（如 总结要点）")}" aria-label="${tHtml("模板名称（如 总结要点）")}" value="${escapeHtml(tModal.titleDraft)}" ${saving ? "disabled" : ""} />
             </div>
             <textarea id="tpl-content-input" class="modal-textarea" rows="3" maxlength="2000" placeholder="${tHtml("输入提示词正文内容…")}" ${saving ? "disabled" : ""}>${escapeHtml(tModal.contentDraft)}</textarea>
             <div class="skill-editor-actions">
@@ -6569,7 +6573,7 @@ function renderAccountRowHtml(
 
   const resolvedAvatarUrl = resolveAccountAvatarUrl(acc);
   const avatarNodeHtml = resolvedAvatarUrl
-    ? `<div class="avatar has-photo"><img src="${escapeHtml(resolvedAvatarUrl)}" class="avatar-photo" alt="" draggable="false" /></div>`
+    ? `<div class="avatar has-photo"><img src="${escapeHtml(resolvedAvatarUrl)}" class="avatar-photo" alt="" width="36" height="36" draggable="false" /></div>`
     : `<div class="${avatarClass}">${escapeHtml(avatarText)}</div>`;
 
   const showManualAliasHint =
@@ -6580,7 +6584,7 @@ function renderAccountRowHtml(
     acc.alias === "已登录账号";
 
   return `
-    <div class="${rowClass}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}" ${!isMobile && canReorder ? `draggable="true"` : ""}>
+    <div class="${rowClass}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}" ${!isMobile && canReorder ? `draggable="true"` : ""} role="button" tabindex="0">
       <div class="account-header">
         <div class="avatar-wrap">
           ${avatarNodeHtml}
@@ -6608,7 +6612,7 @@ function renderAccountRowHtml(
             </div>
           ` : ""}
           ${!isMobile ? `
-            <button class="action-icon-btn ${switching ? "spinning" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-reload-uuid="${escapeHtml(acc.uuid)}" title="${tHtml("强制刷新页面")}" type="button" ${switching ? "disabled" : ""}>${ICON_REFRESH}</button>
+            <button class="action-icon-btn ${switching ? "spinning" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-reload-uuid="${escapeHtml(acc.uuid)}" title="${tHtml("强制刷新页面")}" aria-label="${tHtml("强制刷新页面")}" type="button" ${switching ? "disabled" : ""}>${ICON_REFRESH}</button>
           ` : ""}
           ${(acc.providerId === "hark" || acc.providerId === "muse") && (acc.authState === "authenticated" || acc.lightweightChat) ? `
             <button class="action-icon-btn lightweight-toggle-btn ${acc.lightweightChat ? "active" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-toggle-lightweight-uuid="${escapeHtml(acc.uuid)}" data-lightweight-enabled="${acc.lightweightChat ? "1" : "0"}" title="${acc.lightweightChat ? t("当前为原生轻量单聊，点击切回网页端") : t("开启原生轻量单聊（省内存防遮挡）")}" aria-label="${tHtml("切换原生轻量单聊")}" type="button">${ICON_BOLT}</button>
@@ -6618,8 +6622,8 @@ function renderAccountRowHtml(
               <span class="copy-cookie-icon" aria-hidden="true"></span>
             </button>
           ` : ""}
-          <button class="action-icon-btn" data-provider-id="${escapeHtml(acc.providerId)}" data-rename-uuid="${escapeHtml(acc.uuid)}" title="${tHtml("账号设置")}" type="button">${ICON_EDIT}</button>
-          <button class="action-icon-btn danger" data-provider-id="${escapeHtml(acc.providerId)}" data-remove-uuid="${escapeHtml(acc.uuid)}" title="${tHtml("从本机移除")}" type="button">${ICON_TRASH}</button>
+          <button class="action-icon-btn" data-provider-id="${escapeHtml(acc.providerId)}" data-rename-uuid="${escapeHtml(acc.uuid)}" title="${tHtml("账号设置")}" aria-label="${tHtml("账号设置")}" type="button">${ICON_EDIT}</button>
+          <button class="action-icon-btn danger" data-provider-id="${escapeHtml(acc.providerId)}" data-remove-uuid="${escapeHtml(acc.uuid)}" title="${tHtml("从本机移除")}" aria-label="${tHtml("从本机移除")}" type="button">${ICON_TRASH}</button>
         </div>
       </div>
       ${!isLoggedOut && !hasPageError && acc.quotaDetail ? renderQuotaDetailPanel(acc.quotaDetail, alertStatus, extraDepleted) : ""}
@@ -6723,7 +6727,7 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
       sortMs: lastMsg?.createdAtMs ?? g.createdAtMs,
       rank: lastMsg ? 0 : 1,
       html: `
-        <div class="wx-chat-row wx-mob-chat-row ${active ? "active" : ""}" data-select-group-id="${escapeHtml(g.id)}">
+        <div class="wx-chat-row wx-mob-chat-row ${active ? "active" : ""}" data-select-group-id="${escapeHtml(g.id)}" role="button" tabindex="0">
           <div class="wx-chat-avatar wx-group-avatar-wrap">
             ${renderGroupAvatarGrid(state, g)}
             ${unread > 0 ? renderUnreadBadgeHtml(unread) : hasNeedsAuth ? `<span class="wx-presence-dot offline" title="${tHtml("部分成员需重新认证")}">!</span>` : ""}
@@ -6768,7 +6772,7 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
     const pageError = findAccountPageError(state, acc);
     const isAlertSub = presence.state === "offline" || presence.state === "limited";
     const sidebarQuota = buildSidebarQuotaSummary(acc, presence, quotaState);
-    let preview = lightweight ? t("⚡ 轻量原生对话") : t("网页隔离会话");
+    let preview = lightweight ? t("轻量原生对话") : t("网页隔离会话");
     if (presence.state === "offline") {
       preview = pageError || t("登录态失效，请重登");
     } else if (presence.state === "limited" && !lastMsg) {
@@ -6796,11 +6800,11 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
       sortMs: lastMsg?.createdAtMs ?? acc.createdAtMs,
       rank: lastMsg ? 0 : 2,
       html: `
-        <div class="wx-chat-row wx-mob-chat-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}">
+        <div class="wx-chat-row wx-mob-chat-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}" role="button" tabindex="0">
           <div class="wx-chat-avatar ${isAlertSub ? "warn" : ""}">
             ${(() => {
               const av = resolveAccountAvatarUrl(acc);
-              return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" draggable="false" />` : `<span>${escapeHtml(computeAvatarText(acc))}</span>`;
+              return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" width="44" height="44" draggable="false" />` : `<span>${escapeHtml(computeAvatarText(acc))}</span>`;
             })()}
             <span class="wx-micro-badge">${renderProviderLogo(prov, "wx-micro-logo")}</span>
             ${unread > 0 ? renderUnreadBadgeHtml(unread) : renderPresencePip(presence)}
@@ -6808,7 +6812,7 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
           <div class="wx-chat-body">
             <div class="wx-chat-top">
               <span class="wx-chat-name">${escapeHtml(acc.alias)}</span>
-              <span class="wx-brand-tag ${lightweight ? "proto" : "web"}">${escapeHtml(prov.shortName)}${lightweight ? t(" ⚡协议") : t(" · 网页")}</span>
+              <span class="wx-brand-tag ${lightweight ? "proto" : "web"}">${escapeHtml(prov.shortName)}${lightweight ? t(" · 协议") : t(" · 网页")}</span>
               ${timeText ? `<span class="wx-chat-time">${escapeHtml(timeText)}</span>` : ""}
             </div>
             <div class="wx-chat-sub">
@@ -6848,7 +6852,7 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
       sortMs: lastMsg?.createdAtMs ?? ext.createdAtMs,
       rank: lastMsg ? 0 : 3,
       html: `
-        <div class="wx-chat-row wx-mob-chat-row" data-mobile-ext-chat-id="${escapeHtml(ext.id)}">
+        <div class="wx-chat-row wx-mob-chat-row" data-mobile-ext-chat-id="${escapeHtml(ext.id)}" role="button" tabindex="0">
           <div class="wx-chat-avatar wx-ext-avatar">
             <span>${escapeHtml(Array.from(ext.name.trim())[0] || "A")}</span>
           </div>
@@ -6945,7 +6949,7 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
     </div>
     <div class="mobile-search-bar wx-mob-search-bar">
       <span class="mobile-search-icon">${ICON_SEARCH}</span>
-      <input id="mobile-messages-search" class="mobile-search-input" type="search" placeholder="${tHtml("搜索对话、账号或群聊")}" value="${escapeHtml(mobileMessagesQuery)}" />
+      <input id="mobile-messages-search" class="mobile-search-input" type="search" placeholder="${tHtml("搜索对话、账号或群聊")}" aria-label="${tHtml("搜索对话、账号或群聊")}" value="${escapeHtml(mobileMessagesQuery)}" />
       ${mobileMessagesQuery ? `<button id="mobile-messages-search-clear" class="mini-link-btn" type="button">${tHtml("清空")}</button>` : ""}
     </div>
     ${renderChatPlatformFilterBar(state, "mobile")}
@@ -6966,7 +6970,7 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
   const groupsCollapsed = !forceExpand && mobileCollapsedGroups.has("groups");
   const groupsHtml = `
     <div class="qq-section">
-      <div class="qq-section-head" data-toggle-qq-group="groups">
+      <div class="qq-section-head" data-toggle-qq-group="groups" role="button" tabindex="0">
         <span class="qq-chevron ${groupsCollapsed ? "collapsed" : ""}">▾</span>
         <span class="qq-section-icon">${ICON_GROUP}</span>
         <span class="qq-section-title">${tHtml("我的群聊")}</span>
@@ -6998,7 +7002,7 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
                           })
                           .join("");
                         return `
-                          <div class="group-row qq-group-item ${active ? "active" : ""}" data-select-group-id="${escapeHtml(g.id)}">
+                          <div class="group-row qq-group-item ${active ? "active" : ""}" data-select-group-id="${escapeHtml(g.id)}" role="button" tabindex="0">
                             <div class="group-avatar-stack">
                               ${avatarStack || `<div class="avatar custom group-mini-avatar">${tHtml("群")}</div>`}
                             </div>
@@ -7010,8 +7014,8 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
                               </div>
                             </div>
                             <div class="row-ops">
-                              <button class="action-icon-btn" data-edit-group-id="${escapeHtml(g.id)}" title="${tHtml("编辑群成员与名称")}" type="button">${ICON_EDIT}</button>
-                              <button class="action-icon-btn danger" data-delete-group-id="${escapeHtml(g.id)}" title="${tHtml("删除群聊")}" type="button">${ICON_TRASH}</button>
+                              <button class="action-icon-btn" data-edit-group-id="${escapeHtml(g.id)}" title="${tHtml("编辑群成员与名称")}" aria-label="${tHtml("编辑群成员与名称")}" type="button">${ICON_EDIT}</button>
+                              <button class="action-icon-btn danger" data-delete-group-id="${escapeHtml(g.id)}" title="${tHtml("删除群聊")}" aria-label="${tHtml("删除群聊")}" type="button">${ICON_TRASH}</button>
                             </div>
                           </div>
                         `;
@@ -7041,12 +7045,12 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
         allProviderAccs.length > 0 ? `${authedCount}/${allProviderAccs.length}` : "0";
       return `
         <div class="qq-section">
-          <div class="qq-section-head" data-toggle-qq-group="${escapeHtml(groupKey)}">
+          <div class="qq-section-head" data-toggle-qq-group="${escapeHtml(groupKey)}" role="button" tabindex="0">
             <span class="qq-chevron ${collapsed ? "collapsed" : ""}">▾</span>
             <span class="qq-section-logo">${renderProviderLogo(p, "qq-logo-img")}</span>
             <span class="qq-section-title">${escapeHtml(p.name)}</span>
             <span class="qq-section-count">${countText}</span>
-            ${p.isCustom ? `<button class="qq-head-add-btn danger" data-delete-custom-provider="${escapeHtml(p.id)}" type="button" title="${tHtml("删除自定义站点")}">${ICON_TRASH}</button>` : ""}
+            ${p.isCustom ? `<button class="qq-head-add-btn danger" data-delete-custom-provider="${escapeHtml(p.id)}" type="button" title="${tHtml("删除自定义站点")}" aria-label="${tHtml("删除自定义站点")}">${ICON_TRASH}</button>` : ""}
             <button class="qq-head-add-btn" data-quick-add-provider="${escapeHtml(p.id)}" type="button" title="${tHtml("新增 {0} 账号", escapeHtml(p.shortName))}" aria-label="${tHtml("新增账号")}">${ICON_PLUS}</button>
           </div>
           ${
@@ -7092,7 +7096,7 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
       ? ""
       : `
         <div class="qq-section">
-          <div class="qq-section-head" data-toggle-qq-group="external">
+          <div class="qq-section-head" data-toggle-qq-group="external" role="button" tabindex="0">
             <span class="qq-chevron ${extCollapsed ? "collapsed" : ""}">▾</span>
             <span class="qq-section-icon">${ICON_USER_PLUS}</span>
             <span class="qq-section-title">${tHtml("API / CLI 成员")}</span>
@@ -7138,7 +7142,7 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
     </div>
     <div class="mobile-search-bar wx-mob-search-bar">
       <span class="mobile-search-icon">${ICON_SEARCH}</span>
-      <input id="mobile-contact-search" class="mobile-search-input" type="search" placeholder="${tHtml("搜索账号或群聊")}" value="${escapeHtml(mobileContactQuery)}" />
+      <input id="mobile-contact-search" class="mobile-search-input" type="search" placeholder="${tHtml("搜索账号或群聊")}" aria-label="${tHtml("搜索账号或群聊")}" value="${escapeHtml(mobileContactQuery)}" />
       ${mobileContactQuery ? `<button id="mobile-contact-search-clear" class="mini-link-btn" type="button">${tHtml("清空")}</button>` : ""}
     </div>
     ${conflictsHtml}
@@ -7467,7 +7471,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                         ${userMedia
                           .map((m) =>
                             m.kind === "image" && m.url
-                              ? `<img class="direct-user-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("图片"))}" loading="lazy" />`
+                              ? `<img class="direct-user-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("图片"))}" width="240" height="180" loading="lazy" />`
                               : `<span class="direct-user-file-pill">${escapeHtml(m.name || t("附件"))}</span>`
                           )
                           .join("")}
@@ -7507,7 +7511,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                       ${mediaItems
                         .map((m) => {
                           if (m.kind === "image") {
-                            return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("生成图片"))}" loading="lazy" /></a>`;
+                            return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("生成图片"))}" width="320" height="240" loading="lazy" /></a>`;
                           }
                           if (m.kind === "video") {
                             return `<video class="group-media-video" src="${escapeHtml(m.url)}" controls preload="metadata"></video>`;
@@ -7594,7 +7598,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
       ? `<div class="direct-attach-row">${attached
           .map(
             (f, idx) =>
-              `<span class="direct-attach-chip">${f.previewDataUrl ? `<img class="direct-attach-thumb" src="${escapeHtml(f.previewDataUrl)}" alt="" />` : ""}<span>${escapeHtml(f.name)}</span><button class="direct-attach-remove" data-remove-attach-idx="${idx}" type="button" aria-label="${tHtml("移除附件")}">×</button></span>`
+              `<span class="direct-attach-chip">${f.previewDataUrl ? `<img class="direct-attach-thumb" src="${escapeHtml(f.previewDataUrl)}" alt="" width="28" height="28" />` : ""}<span>${escapeHtml(f.name)}</span><button class="direct-attach-remove" data-remove-attach-idx="${idx}" type="button" aria-label="${tHtml("移除附件")}">×</button></span>`
           )
           .join("")}</div>`
       : "";
@@ -7636,7 +7640,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                   <div class="direct-topic-title">${escapeHtml(t.title)}</div>
                   <div class="direct-topic-meta">${tHtml("{0} · {1} 条消息", formatShortTime(t.updatedAtMs), t.messages.length)}</div>
                 </button>
-                <button class="mini-link-btn danger" data-delete-topic-id="${escapeHtml(t.id)}" type="button" title="${tHtml("删除话题")}">×</button>
+                <button class="mini-link-btn danger" data-delete-topic-id="${escapeHtml(t.id)}" type="button" title="${tHtml("删除话题")}" aria-label="${tHtml("删除话题")}">×</button>
               </div>
             `
             )
@@ -7657,8 +7661,8 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
           ${cfg.quotaPillHtml ?? ""}
         </div>
         <div class="group-header-actions cue-direct-actions">
-          <button id="direct-search-toggle-btn" class="btn ${directSearchOpen ? "primary" : ""}" type="button" title="${tHtml("搜索当前对话")}">${ICON_SEARCH}</button>
-          <button id="direct-export-md-btn" class="btn" type="button" title="${tHtml("导出为 Markdown")}" ${allMessages.length === 0 ? "disabled" : ""}>${ICON_EXPORT}</button>
+          <button id="direct-search-toggle-btn" class="btn ${directSearchOpen ? "primary" : ""}" type="button" title="${tHtml("搜索当前对话")}" aria-label="${tHtml("搜索当前对话")}">${ICON_SEARCH}</button>
+          <button id="direct-export-md-btn" class="btn" type="button" title="${tHtml("导出为 Markdown")}" aria-label="${tHtml("导出为 Markdown")}" ${allMessages.length === 0 ? "disabled" : ""}>${ICON_EXPORT}</button>
           ${hasTopics ? `<div class="direct-topics-wrap"><button id="direct-topics-toggle-btn" class="btn ${directTopicsOpen ? "primary" : ""}" type="button" title="${tHtml("切换历史话题")}">${ICON_HISTORY}<span>${tHtml("话题({0})", archivedTopics.length)}</span></button>${topicsPopoverHtml}</div>` : ""}
           <button id="cue-direct-new-topic-btn" class="btn" type="button" ${!canNewTopic || cueStageBusy ? "disabled" : ""}>${tHtml("新对话")}</button>
           ${cfg.extraHeaderActionsHtml}
@@ -7681,7 +7685,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
           </div>
         </div>
         <div class="group-header-actions cue-direct-actions wx-mob-hdr-ops">
-          <button id="direct-search-toggle-btn" class="wx-hdr-btn icon-only ${directSearchOpen ? "active" : ""}" type="button" title="${tHtml("搜索当前对话")}">${ICON_SEARCH}</button>
+          <button id="direct-search-toggle-btn" class="wx-hdr-btn icon-only ${directSearchOpen ? "active" : ""}" type="button" title="${tHtml("搜索当前对话")}" aria-label="${tHtml("搜索当前对话")}">${ICON_SEARCH}</button>
           ${hasTopics ? `<div class="direct-topics-wrap"><button id="direct-topics-toggle-btn" class="wx-hdr-btn ${directTopicsOpen ? "active" : ""}" type="button" title="${tHtml("历史话题")}">${tHtml("话题({0})", archivedTopics.length)}</button>${topicsPopoverHtml}</div>` : ""}
           <button id="cue-direct-new-topic-btn" class="wx-hdr-btn" type="button" ${!canNewTopic || cueStageBusy ? "disabled" : ""}>${tHtml("新对话")}</button>
           ${cfg.extraHeaderActionsHtml}
@@ -7701,13 +7705,13 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
       : "";
 
   return `
-    <${wrapTag} class="${wrapClass}" data-direct-provider="${escapeHtml(cfg.providerId)}" data-cue-uuid="${escapeHtml(cfg.uuid)}">
+    <${wrapTag} class="${wrapClass}" data-chat-style="${escapeHtml(groupChatStyle)}" data-direct-provider="${escapeHtml(cfg.providerId)}" data-cue-uuid="${escapeHtml(cfg.uuid)}">
       ${headerHtml}
       ${cfg.cueAgentBarHtml ?? ""}
       ${
         directSearchOpen
           ? `<div class="chat-search-bar" role="search">
-              <input id="direct-search-input" class="chat-search-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="${tHtml("搜索当前对话消息内容…")}" value="${escapeHtml(directSearchQuery)}" />
+              <input id="direct-search-input" class="chat-search-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="${tHtml("搜索当前对话消息内容…")}" aria-label="${tHtml("搜索当前对话消息内容…")}" value="${escapeHtml(directSearchQuery)}" />
               <span id="direct-search-count" class="chat-search-count" ${q ? "" : "hidden"}></span>
               <button id="direct-search-clear-btn" class="mini-link-btn" type="button">${tHtml("关闭")}</button>
             </div>`
@@ -7721,8 +7725,8 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
         <input id="direct-file-input" type="file"${fileAcceptAttr} multiple hidden />
         <div id="direct-slash-menu" class="group-mention-menu slash-menu" hidden></div>
         <div class="group-input-row">
-          <button id="direct-attach-btn" class="btn direct-attach-btn" type="button" title="${escapeHtml(attachTitle)}" ${cueDirectSending ? "disabled" : ""}>+</button>
-          <button id="direct-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("管理 / 插入 Prompt 模板（输入 / 也可呼出）")}">${ICON_TEMPLATE}</button>
+          <button id="direct-attach-btn" class="btn direct-attach-btn" type="button" title="${escapeHtml(attachTitle)}" aria-label="${escapeHtml(attachTitle)}" ${cueDirectSending ? "disabled" : ""}>+</button>
+          <button id="direct-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("管理 / 插入 Prompt 模板（输入 / 也可呼出）")}" aria-label="${tHtml("管理 / 插入 Prompt 模板（输入 / 也可呼出）")}">${ICON_TEMPLATE}</button>
           <textarea
             id="cue-direct-input"
             class="group-chat-input"
@@ -7796,7 +7800,7 @@ function renderNativeDirectStageCard(
     : acc.proxyUrl ?? "";
   const stageAvatarUrl = resolveAccountAvatarUrl(acc);
   const avatarHtml = stageAvatarUrl
-    ? `<img src="${escapeHtml(stageAvatarUrl)}" alt="" class="cue-stage-avatar-img" />`
+    ? `<img src="${escapeHtml(stageAvatarUrl)}" alt="" class="cue-stage-avatar-img" width="44" height="44" />`
     : `<div class="stage-logo-tile">${renderProviderLogo(provider)}</div>`;
 
   const authBadge = isAuthed
@@ -7838,7 +7842,7 @@ function renderNativeDirectStageCard(
   if (isAuthed) {
     const headerAvatarUrl = resolveAccountAvatarUrl(acc);
     const headerAvatar = headerAvatarUrl
-      ? `<img src="${escapeHtml(headerAvatarUrl)}" alt="" class="cue-direct-avatar" />`
+      ? `<img src="${escapeHtml(headerAvatarUrl)}" alt="" class="cue-direct-avatar" width="36" height="36" />`
       : `<div class="cue-direct-logo">${renderProviderLogo(provider)}</div>`;
     const cueQuotaLabel = acc.quotaDetail
       ? [
@@ -7865,12 +7869,12 @@ function renderNativeDirectStageCard(
       .join("");
     const isDesktopBar = !isMobilePlatform(state.platform) && !isModal;
     const desktopDesktopExtraActions = `
-      <button id="cue-refresh-status-btn" class="btn" type="button" title="${cueStageBusy ? t("校验中...") : t("刷新额度与连接状态")}" ${cueStageBusy ? "disabled" : ""}>${ICON_REFRESH}</button>
+      <button id="cue-refresh-status-btn" class="btn" type="button" title="${cueStageBusy ? t("校验中...") : t("刷新额度与连接状态")}" aria-label="${cueStageBusy ? tHtml("校验中...") : tHtml("刷新额度与连接状态")}" ${cueStageBusy ? "disabled" : ""}>${ICON_REFRESH}</button>
     `;
     const extraActions = isDesktopBar
       ? desktopDesktopExtraActions
       : `
-      <button id="cue-refresh-status-btn" class="wx-hdr-btn icon-only" type="button" title="${cueStageBusy ? t("校验中...") : t("刷新额度与连接状态")}" ${cueStageBusy ? "disabled" : ""}>${ICON_REFRESH}</button>
+      <button id="cue-refresh-status-btn" class="wx-hdr-btn icon-only" type="button" title="${cueStageBusy ? t("校验中...") : t("刷新额度与连接状态")}" aria-label="${cueStageBusy ? tHtml("校验中...") : tHtml("刷新额度与连接状态")}" ${cueStageBusy ? "disabled" : ""}>${ICON_REFRESH}</button>
       ${
         isCue
           ? `
@@ -7883,10 +7887,10 @@ function renderNativeDirectStageCard(
     const presence = resolveAccountPresence(state, acc);
     const presenceDotHtml = `<span class="wx-hdr-presence ${presence.state}" title="${escapeHtml(presence.label)}"></span>`;
     const modeSegHtml = isPureNative
-      ? `<span class="wx-stage-mode-pill proto" title="${tHtml("{0} 原生协议通道", isCue ? "Cue" : "小豆")}">${tHtml("⚡ 原生协议")}</span>`
+      ? `<span class="wx-stage-mode-pill proto" title="${tHtml("{0} 原生协议通道", isCue ? "Cue" : "小豆")}">${tHtml("原生协议")}</span>`
       : `
         <div class="wx-mode-seg" role="group" aria-label="${tHtml("对话模式切换")}">
-          <span class="wx-mode-opt active">${tHtml("⚡ 协议")}</span>
+          <span class="wx-mode-opt active">${tHtml("协议")}</span>
           <button id="direct-switch-webview-btn" class="wx-mode-opt" type="button" title="${tHtml("切换为网页隔离模式")}" ${cueStageBusy ? "disabled" : ""}>${tHtml("网页")}</button>
         </div>
       `;
@@ -7931,7 +7935,7 @@ function renderNativeDirectStageCard(
                           </button>
                           ${
                             ag.isCustom
-                              ? `<button class="cue-agent-del-btn" data-delete-cue-role="${escapeHtml(ag.agentUid)}" type="button" title="${tHtml("删除自定义角色")}" ${cueStageBusy ? "disabled" : ""}>×</button>`
+                              ? `<button class="cue-agent-del-btn" data-delete-cue-role="${escapeHtml(ag.agentUid)}" type="button" title="${tHtml("删除自定义角色")}" aria-label="${tHtml("删除自定义角色")}" ${cueStageBusy ? "disabled" : ""}>×</button>`
                               : ""
                           }
                         </div>
@@ -7950,7 +7954,7 @@ function renderNativeDirectStageCard(
             ? `
               <div class="cue-role-composer">
                 <div class="cue-role-composer-row">
-                  <input id="cue-role-name-input" class="modal-input" maxlength="48" placeholder="${tHtml("角色名称（如：产品经理 / 审计员）")}" value="${escapeHtml(cueRoleNameDraft)}" ${cueStageBusy ? "disabled" : ""} />
+                  <input id="cue-role-name-input" class="modal-input" maxlength="48" placeholder="${tHtml("角色名称（如：产品经理 / 审计员）")}" aria-label="${tHtml("角色名称（如：产品经理 / 审计员）")}" value="${escapeHtml(cueRoleNameDraft)}" ${cueStageBusy ? "disabled" : ""} />
                   ${
                     cueAgents.filter((a) => !a.isCustom).length > 0
                       ? `
@@ -8090,7 +8094,7 @@ function renderNativeDirectStageCard(
         <div class="xiaodou-qr-box">
           ${
             qr?.qrDataUrl
-              ? `<img src="${escapeHtml(qr.qrDataUrl)}" alt="${tHtml("小豆登录二维码")}" class="xiaodou-qr-img" draggable="false" />`
+              ? `<img src="${escapeHtml(qr.qrDataUrl)}" alt="${tHtml("小豆登录二维码")}" class="xiaodou-qr-img" width="180" height="180" draggable="false" />`
               : `<div class="xiaodou-qr-loading"><span class="avatar-spinner"></span><span>${tHtml("加载中…")}</span></div>`
           }
           ${
@@ -9036,7 +9040,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                   <div class="direct-topic-title">${escapeHtml(topic.title)}</div>
                   <div class="direct-topic-meta">${tHtml("{0} · {1} 条消息", formatShortTime(topic.updatedAtMs), topic.messages.length)}</div>
                 </button>
-                <button class="mini-link-btn danger" data-delete-group-topic-id="${escapeHtml(topic.id)}" type="button" title="${tHtml("删除话题")}">×</button>
+                <button class="mini-link-btn danger" data-delete-group-topic-id="${escapeHtml(topic.id)}" type="button" title="${tHtml("删除话题")}" aria-label="${tHtml("删除话题")}">×</button>
               </div>
             `
             )
@@ -9085,7 +9089,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
               ${userMediaItems
                 .map((m) => {
                   if (m.kind === "image" && m.url) {
-                    return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(m.name || t("点击查看大图"))}"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("图片"))}" loading="lazy" /></a>`;
+                    return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(m.name || t("点击查看大图"))}"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("图片"))}" width="320" height="240" loading="lazy" /></a>`;
                   }
                   return `<span class="group-media-file-chip">${escapeHtml(m.name || t("附件"))}</span>`;
                 })
@@ -9175,7 +9179,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
             ${mediaItems
               .map((m) => {
                 if (m.kind === "image") {
-                  return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(m.name || t("点击查看大图"))}"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("生成图片"))}" loading="lazy" /></a>`;
+                  return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(m.name || t("点击查看大图"))}"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("生成图片"))}" width="320" height="240" loading="lazy" /></a>`;
                 }
                 if (m.kind === "video") {
                   return `<video class="group-media-video" src="${escapeHtml(m.url)}" controls preload="metadata"></video>`;
@@ -9411,8 +9415,8 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
       <div class="group-header-actions wx-group-hdr-ops">
         <button id="group-layout-toggle-btn" class="wx-hdr-btn ${groupLayoutMode === "compare" ? "active" : ""}" type="button" title="${tHtml("切换列表 / 并排对比视图")}">${groupLayoutMode === "compare" ? ICON_COLUMNS : ICON_LIST_VIEW}<span>${groupLayoutMode === "compare" ? tHtml("并排对比") : tHtml("列表视图")}</span></button>
         ${hasGroupTopics ? `<div class="direct-topics-wrap"><button id="group-topics-toggle-btn" class="wx-hdr-btn ${groupTopicsOpen ? "active" : ""}" type="button" title="${tHtml("历史话题")}">${ICON_HISTORY}<span>${tHtml("话题({0})", groupArchivedTopics.length)}</span></button>${groupTopicsPopoverHtml}</div>` : ""}
-        <button id="group-search-toggle-btn" class="wx-hdr-btn icon-only ${groupSearchOpen ? "active" : ""}" type="button" title="${tHtml("搜索群聊消息")}">${ICON_SEARCH}</button>
-        <button id="group-knowledge-btn" class="wx-hdr-btn ${knowledgeCount > 0 ? "active" : ""}" type="button" title="${tHtml("共享上下文与技能")}">${tHtml("知识库{0}", knowledgeCount > 0 ? ` (${knowledgeCount})` : "")}</button>
+        <button id="group-search-toggle-btn" class="wx-hdr-btn icon-only ${groupSearchOpen ? "active" : ""}" type="button" title="${tHtml("搜索群聊消息")}" aria-label="${tHtml("搜索群聊消息")}">${ICON_SEARCH}</button>
+        <button id="group-knowledge-btn" class="wx-hdr-btn ${knowledgeCount > 0 ? "active" : ""}" type="button" title="${tHtml("共享上下文与技能")}" aria-label="${tHtml("共享上下文与技能")}">${ICON_PIN}<span class="wx-hdr-label">${tHtml("知识库")}</span>${knowledgeCount > 0 ? `<em class="wx-hdr-count">${knowledgeCount}</em>` : ""}</button>
       </div>
     </div>
   `;
@@ -9421,7 +9425,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
     <div class="group-chat-header wx-mob-group-header">
       <div class="wx-mob-group-top-row">
         <div class="wx-mob-group-left">
-          <button id="mobile-group-back-btn" class="ghost-icon-btn mobile-chat-back-btn" type="button" title="${tHtml("返回消息列表")}">←</button>
+          <button id="mobile-group-back-btn" class="ghost-icon-btn mobile-chat-back-btn" type="button" title="${tHtml("返回消息列表")}" aria-label="${tHtml("返回消息列表")}">←</button>
           <div class="group-header-avatar-slot mobile">${renderGroupAvatarGrid(state, activeGroup, "header")}</div>
           <div class="group-header-title-stack">
             <h2 class="group-chat-title wx-mob-group-title">${escapeHtml(activeGroup.name)}</h2>
@@ -9429,8 +9433,8 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
           </div>
         </div>
         <div class="wx-mob-group-right">
-          <button id="group-search-toggle-btn" class="wx-hdr-btn icon-only ${groupSearchOpen ? "active" : ""}" type="button" title="${tHtml("搜索群聊消息")}">${ICON_SEARCH}</button>
-          <button id="mobile-group-tools-toggle-btn" class="wx-hdr-btn icon-only ${mobileGroupToolsOpen ? "active" : ""}" type="button" title="${tHtml("群成员与工具")}">${ICON_MORE_DOTS}</button>
+          <button id="group-search-toggle-btn" class="wx-hdr-btn icon-only ${groupSearchOpen ? "active" : ""}" type="button" title="${tHtml("搜索群聊消息")}" aria-label="${tHtml("搜索群聊消息")}">${ICON_SEARCH}</button>
+          <button id="mobile-group-tools-toggle-btn" class="wx-hdr-btn icon-only ${mobileGroupToolsOpen ? "active" : ""}" type="button" title="${tHtml("群成员与工具")}" aria-label="${tHtml("群成员与工具")}">${ICON_MORE_DOTS}</button>
         </div>
       </div>
       ${
@@ -9523,7 +9527,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
       ${
         groupSearchOpen
           ? `<div class="chat-search-bar" role="search">
-              <input id="group-search-input" class="chat-search-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="${tHtml("搜索当前群聊消息内容或成员名称…")}" value="${escapeHtml(groupSearchQuery)}" />
+              <input id="group-search-input" class="chat-search-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="${tHtml("搜索当前群聊消息内容或成员名称…")}" aria-label="${tHtml("搜索当前群聊消息内容或成员名称…")}" value="${escapeHtml(groupSearchQuery)}" />
               <span id="group-search-count" class="chat-search-count" ${groupQ ? "" : "hidden"}></span>
               <button id="group-search-clear-btn" class="mini-link-btn" type="button">${tHtml("关闭")}</button>
             </div>`
@@ -9532,7 +9536,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
       <div class="group-messages-wrap">
         ${
           effectiveWallpaper
-            ? `<img class="group-wp-bg-img" src="${escapeHtml(effectiveWallpaper.dataUrl)}" alt="" aria-hidden="true" /><div class="group-wp-scrim" style="opacity:${effectiveWpScrim.toFixed(2)}" aria-hidden="true"></div>`
+            ? `<img class="group-wp-bg-img" src="${escapeHtml(effectiveWallpaper.dataUrl)}" alt="" width="1280" height="720" aria-hidden="true" /><div class="group-wp-scrim" style="opacity:${effectiveWpScrim.toFixed(2)}" aria-hidden="true"></div>`
             : ""
         }
         <div class="group-messages" data-chat-scroll-key="group:${escapeHtml(activeGroup.id)}">${msgsHtml}${searchEmptyPlaceholderHtml}</div>
@@ -9579,7 +9583,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
               ? `<div class="wx-target-popover">
                   <div class="wx-target-popover-head">
                     <span>${escapeHtml(targetHint)}</span>
-                    <button id="wx-target-popover-close" class="wx-drawer-close" type="button">×</button>
+                    <button id="wx-target-popover-close" class="wx-drawer-close" type="button" title="${tHtml("关闭")}" aria-label="${tHtml("关闭")}">×</button>
                   </div>
                   <div class="group-target-chips grouped">
                     <button class="group-target-chip ${selectedTargets.length === 0 && selectedAutoIds.length === 0 ? "active" : ""}" data-group-target="all" type="button">${tHtml("全体成员")}</button>
@@ -9590,6 +9594,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
           }
           `
             : `
+        <div class="mob-composer-controls-strip">
         <div class="group-workflow-bar">
           <div class="workflow-mode-group">
             <span class="workflow-label">${tHtml("模式")}</span>
@@ -9606,6 +9611,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
             </div>
           ` : ""}
         </div>
+        <span class="mob-composer-sep" aria-hidden="true"></span>
         <div class="group-target-chips grouped">
           <button class="group-target-chip ${selectedTargets.length === 0 && selectedAutoIds.length === 0 ? "active" : ""}" data-group-target="all" type="button">${tHtml("全体成员")}</button>
           ${targetCategories
@@ -9660,6 +9666,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
             })
             .join("")}
         </div>
+        </div>
         <div id="group-target-hint" class="group-composer-hint">${escapeHtml(targetHint)}</div>
         `
         }
@@ -9669,7 +9676,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
               ? `<div class="wx-target-popover group-compare-popover">
                   <div class="wx-target-popover-head">
                     <span>${tHtml("选择主持人 / 总结 AI：")}</span>
-                    <button id="group-compare-close-btn" class="wx-drawer-close" type="button">×</button>
+                    <button id="group-compare-close-btn" class="wx-drawer-close" type="button" title="${tHtml("关闭")}" aria-label="${tHtml("关闭")}">×</button>
                   </div>
                   <div class="group-target-chips">
                     ${memberEntries
@@ -9690,7 +9697,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                     <span class="group-reply-banner-who">${tHtml("回复 {0}：", escapeHtml(groupReplyTargets[activeGroup.id]!.senderName))}</span>
                     <span class="group-reply-banner-snippet">${escapeHtml(groupReplyTargets[activeGroup.id]!.snippet)}</span>
                   </div>
-                  <button id="group-reply-clear-btn" class="wx-drawer-close" type="button" title="${tHtml("取消引用")}">×</button>
+                  <button id="group-reply-clear-btn" class="wx-drawer-close" type="button" title="${tHtml("取消引用")}" aria-label="${tHtml("取消引用")}">×</button>
                 </div>`
               : ""
           }
@@ -9700,7 +9707,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                   ${(groupAttachedFiles[activeGroup.id] ?? [])
                     .map(
                       (f, idx) =>
-                        `<span class="direct-attach-chip">${f.previewDataUrl ? `<img class="direct-attach-thumb" src="${escapeHtml(f.previewDataUrl)}" alt="" />` : ""}<span class="direct-attach-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span><button class="direct-attach-rm" data-remove-group-attach-idx="${idx}" type="button" title="${tHtml("移除附件")}">×</button></span>`
+                        `<span class="direct-attach-chip">${f.previewDataUrl ? `<img class="direct-attach-thumb" src="${escapeHtml(f.previewDataUrl)}" alt="" width="28" height="28" />` : ""}<span class="direct-attach-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span><button class="direct-attach-rm" data-remove-group-attach-idx="${idx}" type="button" title="${tHtml("移除附件")}" aria-label="${tHtml("移除附件")}">×</button></span>`
                     )
                     .join("")}
                 </div>`
@@ -9711,8 +9718,8 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
           <div id="group-slash-menu" class="group-mention-menu slash-menu" hidden></div>
           <input id="group-file-input" type="file" multiple hidden />
           <div class="group-input-row">
-            <button id="group-attach-btn" class="btn direct-attach-btn" type="button" title="${tHtml("添加附件（图片、代码或文本，最多 3 个）")}" ${groupSending ? "disabled" : ""}>${ICON_ATTACH}</button>
-            <button id="group-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("Prompt 快捷指令模板（输入 / 呼出）")}">${ICON_TEMPLATE}</button>
+            <button id="group-attach-btn" class="btn direct-attach-btn" type="button" title="${tHtml("添加附件（图片、代码或文本，最多 3 个）")}" aria-label="${tHtml("添加附件（图片、代码或文本，最多 3 个）")}" ${groupSending ? "disabled" : ""}>${ICON_ATTACH}</button>
+            <button id="group-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("Prompt 快捷指令模板（输入 / 呼出）")}" aria-label="${tHtml("Prompt 快捷指令模板（输入 / 呼出）")}">${ICON_TEMPLATE}</button>
             <textarea
               id="group-chat-input"
               class="group-chat-input"
@@ -9806,6 +9813,7 @@ function render(): void {
     if (showMobileGroupStage) {
       root.innerHTML = `
         <div class="mobile-shell wx-mobile">
+          <h1 class="sr-only">AI Multi Agent</h1>
           ${renderGroupRightStage(snapshot)}
           ${renderDesktopNoticeToast(snapshot)}
           ${renderDownloadToast()}
@@ -9821,6 +9829,7 @@ function render(): void {
             : renderMobileContactsTab(snapshot);
       root.innerHTML = `
         <div class="mobile-shell mobile-im-shell wx-mobile">
+          <h1 class="sr-only">AI Multi Agent</h1>
           <div class="mobile-im-body">${mobileBodyHtml}</div>
           <nav class="mobile-bottom-nav" aria-label="${tHtml("主导航")}">
             <button class="mobile-nav-item ${mobileTab === "messages" ? "active" : ""}" data-mobile-tab="messages" type="button">
@@ -9846,6 +9855,7 @@ function render(): void {
     syncDesktopNoticeAutoDismiss(snapshot);
     root.innerHTML = `
       <div class="desktop-shell wx-desktop ${snapshot.platform === "windows" ? "is-windows" : snapshot.platform === "macos" ? "is-macos" : ""}">
+        <h1 class="sr-only">AI Multi Agent</h1>
         ${renderDesktopLeftRail(snapshot)}
         ${renderDesktopMiddleColumn(snapshot, provider)}
         ${renderDesktopStageArea(snapshot, provider, isGroupsView)}
@@ -16217,6 +16227,15 @@ async function bootstrap(): Promise<void> {
   });
 
   window.addEventListener("keydown", async (ev) => {
+    if (
+      (ev.key === "Enter" || ev.key === " ") &&
+      ev.target instanceof HTMLElement &&
+      ev.target.matches('[role="button"][tabindex="0"]')
+    ) {
+      if (ev.key === " ") ev.preventDefault();
+      ev.target.click();
+      return;
+    }
     if (
       snapshot &&
       !isMobilePlatform(snapshot.platform) &&
