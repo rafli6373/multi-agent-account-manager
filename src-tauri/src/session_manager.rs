@@ -22924,7 +22924,7 @@ impl SessionManager {
       }
     }
     let mut cleaned = String::with_capacity(s.len());
-    let mut rest = s.as_str();
+    let mut rest = s;
     while let Some(pos) = rest.find("[[hatch_widget:").or_else(|| rest.find("[[maam_choices:")) {
       cleaned.push_str(&rest[..pos]);
       let after = &rest[pos + 2..];
