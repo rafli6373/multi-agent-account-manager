@@ -18,6 +18,7 @@ import type {
   GroupChatMessage,
   GroupChatRecord,
   GroupChatStyle,
+  GroupMediaAttachment,
   GroupMemberRole,
   GroupSharedSkill,
   GroupWorkflowMode,
@@ -332,6 +333,11 @@ type ModalMode =
 
 let directTopicsOpen = false;
 let pendingScrollMessageId: string | null = null;
+let chatTouchDragging = false;
+let chatScrollUserActiveUntil = 0;
+let suppressChatScrollCaptureUntil = 0;
+let pendingDeferredSnapshot: ManagerSnapshot | null = null;
+let deferredSnapshotTimer: number | null = null;
 let dashboardProviderFilter = "all";
 let dashboardStatusFilter: "all" | "alerts" | "available" = "all";
 let dashboardRefreshingAll = false;
@@ -1066,6 +1072,71 @@ let mobileQuickMenuOpen = false;
 let mobileContactQuery = "";
 let mobileMessagesQuery = "";
 let mobileGroupToolsOpen = false;
+let activeMediaLightbox: { url: string; name: string } | null = null;
+let mobileBackGuardDepth = 0;
+let pendingMobileBackGuardPops = 0;
+
+function getMobileBackDepth(): number {
+  if (!snapshot || !isMobilePlatform(snapshot.platform)) return 0;
+  let depth = 0;
+  if (activeMediaLightbox) depth += 1;
+  const inGroup =
+    viewMode === "groups" &&
+    !mobileGroupListOpen &&
+    Boolean(
+      snapshot.activeGroupId &&
+        snapshot.groupChats.some((g) => g.id === snapshot!.activeGroupId)
+    );
+  if (inGroup) {
+    depth += 1;
+    if (mobileGroupToolsOpen) depth += 1;
+    if (groupSearchOpen) depth += 1;
+    if (groupComparePickerOpen || groupTargetPopoverOpen || groupTopicsOpen) depth += 1;
+  } else {
+    if (mobileTab !== "messages") depth += 1;
+    if (mobileTab === "messages" && mobileMessagesQuery.trim()) depth += 1;
+    if (mobileTab === "contacts" && mobileContactQuery.trim()) depth += 1;
+    if (mobileQuickMenuOpen) depth += 1;
+  }
+  if (modal.kind !== "none") {
+    depth += 1;
+    if (modal.kind === "cue-auth") {
+      if (directSearchOpen) depth += 1;
+      if (directTopicsOpen) depth += 1;
+      if (cueRoleComposerOpen) depth += 1;
+    }
+  }
+  return depth;
+}
+
+// Sinkronkan kedalaman penjaga history sesuai lapisan navigasi agar tombol Back Android selalu mundur bertahap.
+function syncMobileBackHistoryGuard(): void {
+  const targetDepth = getMobileBackDepth();
+  if (targetDepth > mobileBackGuardDepth) {
+    if (pendingMobileBackGuardPops > 0) {
+      window.setTimeout(syncMobileBackHistoryGuard, 0);
+      return;
+    }
+    const delta = targetDepth - mobileBackGuardDepth;
+    try {
+      for (let i = 0; i < delta; i += 1) {
+        mobileBackGuardDepth += 1;
+        window.history.pushState({ maamBackGuard: mobileBackGuardDepth }, "");
+      }
+    } catch {
+      // Abaikan bila WebView membatasi pushState.
+    }
+  } else if (targetDepth < mobileBackGuardDepth) {
+    const diff = mobileBackGuardDepth - targetDepth;
+    mobileBackGuardDepth = targetDepth;
+    pendingMobileBackGuardPops += 1;
+    try {
+      window.history.go(-diff);
+    } catch {
+      pendingMobileBackGuardPops = Math.max(0, pendingMobileBackGuardPops - 1);
+    }
+  }
+}
 const MOBILE_COLLAPSED_GROUPS_KEY = "maam.mobile.collapsedGroups";
 const DESKTOP_COLLAPSED_GROUPS_KEY = "maam.desktop.collapsedGroups";
 const DESKTOP_PINNED_IDS_KEY = "maam.desktop.pinnedIds";
@@ -1074,7 +1145,7 @@ const DESKTOP_RAIL_DEFAULT_W = 72;
 const DESKTOP_RAIL_MIN_W = 52;
 const DESKTOP_RAIL_MAX_W = 124;
 const DESKTOP_RAIL_COLLAPSE_THRESHOLD = 36;
-const DESKTOP_LIST_DEFAULT_W = 268;
+const DESKTOP_LIST_DEFAULT_W = 304;
 const DESKTOP_LIST_MIN_W = 180;
 const DESKTOP_LIST_MAX_W = 400;
 const DESKTOP_LIST_COLLAPSE_THRESHOLD = 130;
@@ -2039,6 +2110,7 @@ function buildSidebarQuotaSummary(
 
     if (quotaState.status === "extra") {
       const shortExtra = formatShortExtraText(d, quotaState.extraDepleted) || t("Pakai tambahan");
+      const extraTok = extractCompactTokenText(d.extraValue);
       const extraPct =
         typeof d.extraUsedPercent === "number"
           ? Math.max(0, Math.min(100, d.extraUsedPercent))
@@ -2047,7 +2119,7 @@ function buildSidebarQuotaSummary(
         tone: "extra",
         barPct: extraPct ?? 100,
         wideText: shortExtra,
-        narrowText: extraPct !== null ? t("Tambahan {0}%", extraPct) : t("Pakai tambahan"),
+        narrowText: extraTok || (extraPct !== null ? t("Tambahan {0}%", extraPct) : t("Pakai tambahan")),
         resetText: formatCompactSidebarReset(d.extraSubtext ?? d.planSubtext ?? null),
         title:
           [d.extraLabel, d.extraValue, d.extraSubtext ? t(d.extraSubtext) : null].filter(Boolean).join(" · ") || shortExtra,
@@ -2056,18 +2128,48 @@ function buildSidebarQuotaSummary(
 
     if (typeof d.planUsedPercent === "number") {
       const usedPct = Math.max(0, Math.min(100, d.planUsedPercent));
+      const planTokenText = extractCompactTokenText(d.planValue);
+      const extraTokenText = !quotaState.extraDepleted
+        ? extractCompactTokenText(d.extraValue)
+        : "";
       const hasUsableExtra =
         Boolean(d.extraLabel || d.extraValue || d.extraUsedPercent !== null) &&
         !quotaState.extraDepleted;
-      const baseText = t("Terpakai {0}%", usedPct);
-      const wideText = hasUsableExtra ? `${baseText} · ${t("+Tambahan")}` : baseText;
+      const baseText = planTokenText
+        ? `${usedPct}% · ${planTokenText}`
+        : `${usedPct}%`;
+      let wideText = planTokenText
+        ? `${usedPct}% · ${planTokenText}`
+        : t("Terpakai {0}%", usedPct);
+      if (extraTokenText) {
+        wideText = `${baseText} · +${extraTokenText}`;
+      } else if (hasUsableExtra) {
+        const extraRemPct =
+          typeof d.extraUsedPercent === "number"
+            ? Math.max(0, Math.min(100, 100 - d.extraUsedPercent))
+            : null;
+        wideText =
+          extraRemPct !== null
+            ? `${baseText} · +${extraRemPct}%`
+            : `${baseText} · ${t("+Tambahan")}`;
+      }
+      const narrowText = extraTokenText
+        ? `${usedPct}%·+${extraTokenText.replace(/\s*token$/i, "")}`
+        : planTokenText
+          ? `${usedPct}%·${planTokenText.replace(/\s*token$/i, "")}`
+          : `${usedPct}%`;
+      const extraTitle = d.extraValue
+        ? [d.extraLabel, d.extraValue].filter(Boolean).join(": ")
+        : null;
       return {
         tone,
         barPct: usedPct,
         wideText,
-        narrowText: `${usedPct}%`,
+        narrowText,
         resetText,
-        title: [acc.quotaText || wideText, d.planSubtext].filter(Boolean).join(" · "),
+        title: [acc.quotaText || wideText, extraTitle, d.planSubtext]
+          .filter(Boolean)
+          .join(" · "),
       };
     }
 
@@ -3880,12 +3982,48 @@ function compareAccountAvailability(
   return sb.score - sa.score;
 }
 
+function extractCompactTokenText(raw: string | null | undefined): string {
+  const clean = (raw ?? "").trim();
+  if (!clean) return "";
+  const parsed = splitQuotaValue(clean);
+  const candidates = [parsed.note, parsed.main].filter(
+    (s): s is string => Boolean(s && s.trim())
+  );
+  for (const c of candidates) {
+    const tokenMatch = c.match(
+      /(?:sisa|tersisa|remaining|left|剩余)?\s*([\d.,]+(?:\s*[kmbKMB万亿])?)\s*(?:tokens?|token|个?口令|credits?|kredit)/i
+    );
+    if (tokenMatch && tokenMatch[1]) {
+      return `${tokenMatch[1].replace(/\s+/g, "")} token`;
+    }
+    const remMatch = c.match(
+      /(?:sisa|tersisa|remaining|left|剩余)\s*([\d.,]+(?:\s*[kmbKMB万亿])?)(?!\s*%)/i
+    );
+    if (remMatch && remMatch[1]) {
+      return `${remMatch[1].replace(/\s+/g, "")} token`;
+    }
+  }
+  return "";
+}
+
 function formatShortResetText(raw: string | null): string {
   const clean = (raw ?? "").trim();
   if (!clean) return "";
-  const m = clean.match(/^(?:batas mingguan akan reset pada|waktu reset mingguan[:：]?|akan reset pada|每周限额将在|周限额重置时间[:：]?|将在)\s*(.+?)\s*$/i);
+  const zhDay = clean.match(/^(明天|今天)\s*([0-9:]+)\s*重置$/);
+  if (zhDay) {
+    return zhDay[1] === "明天" ? t("Besok {0}", zhDay[2]) : t("Hari ini {0}", zhDay[2]);
+  }
+  const idDay = clean.match(/^(Besok|Hari ini)\s+([0-9:]+)\s+reset$/i);
+  if (idDay) {
+    return idDay[1].toLowerCase() === "besok"
+      ? t("Besok {0}", idDay[2])
+      : t("Hari ini {0}", idDay[2]);
+  }
+  const m = clean.match(
+    /^(?:batas mingguan diatur ulang pada|batas mingguan akan reset pada|batas harian diatur ulang pada|batas bulanan diatur ulang pada|diatur ulang pada|waktu reset mingguan[:：]?|akan reset pada|reset dalam sekitar|weekly limit resets(?:\s+on|\s+in)?|daily limit resets(?:\s+on|\s+in)?|resets(?:\s+on|\s+in)?|每周限额将在|周限额重置时间[:：]?|将在)\s*(.+?)\s*$/i
+  );
   if (m && m[1]) {
-    const inner = m[1].trim();
+    const inner = m[1].replace(/\.$/, "").trim();
     return /reset|重置/i.test(inner) ? inner : t("Reset {0}", inner);
   }
   return clean;
@@ -3919,8 +4057,8 @@ function formatShortExtraText(
   const notePart = parsed.note
     ? parsed.note
         .replace(/^(?:sisa|剩余)\s*/i, t("Sisa "))
-        .replace(/个?口令$/, "")
-        .replace(/\s*tokens?$/i, "")
+        .replace(/个?口令$/, " token")
+        .replace(/\s*tokens?$/i, " token")
         .trim()
     : "";
   if (pctPart && notePart) {
@@ -4067,7 +4205,12 @@ function saveChatMessageScrollPositions(): void {
   document.querySelectorAll<HTMLElement>(".group-messages[data-chat-scroll-key]").forEach((msgEl) => {
     const key = msgEl.dataset.chatScrollKey;
     if (!key || msgEl.clientHeight <= 0) return;
-    const atBottom = msgEl.scrollHeight - msgEl.scrollTop - msgEl.clientHeight <= 64;
+    const dist = msgEl.scrollHeight - msgEl.scrollTop - msgEl.clientHeight;
+    const prev = chatScrollStates[key];
+    const userRecentlyInteracted = chatTouchDragging || Date.now() < chatScrollUserActiveUntil;
+    const atBottom = userRecentlyInteracted
+      ? Boolean(prev?.atBottom && dist <= 16)
+      : dist <= 24;
     chatScrollStates[key] = {
       scrollTop: msgEl.scrollTop,
       atBottom,
@@ -4076,12 +4219,17 @@ function saveChatMessageScrollPositions(): void {
 }
 
 function restoreChatMessageScrollPositions(): void {
+  suppressChatScrollCaptureUntil = Date.now() + 90;
   document.querySelectorAll<HTMLElement>(".group-messages[data-chat-scroll-key]").forEach((msgEl) => {
     const key = msgEl.dataset.chatScrollKey;
     if (!key) return;
     const saved = chatScrollStates[key];
     const forceBottom = forceChatScrollBottomKeys.has(key);
-    if (forceBottom || !saved || saved.atBottom) {
+    const shouldStickBottom =
+      forceBottom ||
+      !saved ||
+      (saved.atBottom && !chatTouchDragging && Date.now() >= chatScrollUserActiveUntil);
+    if (shouldStickBottom) {
       msgEl.scrollTop = msgEl.scrollHeight;
       if (forceBottom && msgEl.clientHeight > 0) {
         forceChatScrollBottomKeys.delete(key);
@@ -4329,6 +4477,7 @@ async function setModal(next: ModalMode): Promise<void> {
     modalCardScrollTop = 0;
   }
   modal = next;
+  syncMobileBackHistoryGuard();
   if (wasActive !== isActive) {
     try {
       snapshot = await invoke<ManagerSnapshot>("set_modal_active", {
@@ -6376,7 +6525,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                               </td>
                               <td><span class="dash-status-pill ${statusCls}">${escapeHtml(statusTxt)}</span></td>
                               <td>
-                                <div>${escapeHtml(acc.quotaText || (pres.state === "limited" ? t("Habis") : "—"))}</div>
+                                <div>${escapeHtml(acc.quotaText || (pres.state === "limited" ? t("Habis") : "-"))}</div>
                                 ${pres.resetText ? `<div class="dash-sub-note">${tHtml("Reset: {0}", escapeHtml(pres.resetText))}</div>` : ""}
                               </td>
                               <td><span class="dash-cookie-pill ${ck?.tone ?? "normal"}">${escapeHtml(ck?.shortText ?? (acc.authState === "logged_out" ? t("Belum login") : t("Aktif / tidak diketahui")))}</span></td>
@@ -7498,25 +7647,12 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
                           ? `<span class="group-status-pill err">${tHtml("Gagal mengirim")}</span>`
                           : "";
               const mediaItems = msg.media ?? [];
-              const mediaHtml =
-                mediaItems.length > 0
-                  ? `<div class="group-msg-media">
-                      ${mediaItems
-                        .map((m) => {
-                          if (m.kind === "image") {
-                            return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("Gambar yang dihasilkan"))}" width="320" height="240" loading="lazy" /></a>`;
-                          }
-                          if (m.kind === "video") {
-                            return `<video class="group-media-video" src="${escapeHtml(m.url)}" controls preload="metadata"></video>`;
-                          }
-                          return `<a class="group-media-file" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.name || t("Lihat lampiran"))}</a>`;
-                        })
-                        .join("")}
-                    </div>`
-                  : "";
+              const mediaHtml = renderChatMediaItemsHtml(mediaItems, false);
+              const directWidget = extractMuseWidgetBlocks(msg.content);
+              const directWidgetHtml = renderMuseWidgetHtml(directWidget, null, "", true);
               const bodyContent =
-                msg.content.trim() || mediaHtml
-                  ? `${msg.content.trim() ? `<div class="group-msg-text md-rendered">${renderMessageTextWithMentions(msg.content, [])}</div>` : ""}${mediaHtml}`
+                directWidget.cleanText || mediaHtml || directWidgetHtml
+                  ? `${directWidget.cleanText ? `<div class="group-msg-text md-rendered">${renderMessageTextWithMentions(directWidget.cleanText, [])}</div>` : ""}${directWidgetHtml}${mediaHtml}`
                   : msg.status === "sending"
                     ? `<div class="group-msg-pending">${tHtml("Terhubung. Sedang berpikir…")}</div>`
                     : msg.status === "streaming"
@@ -8850,6 +8986,265 @@ function getLatestRoundCompletedReplies(
   return { userText: group.messages[lastUserIdx].content.trim(), replies };
 }
 
+function isSafeMediaUrl(raw: string | null | undefined): boolean {
+  const clean = (raw ?? "").trim();
+  if (!clean) return false;
+  const low = clean.toLowerCase();
+  if (low.startsWith("data:text/html") || low.startsWith("javascript:")) return false;
+  return (
+    low.startsWith("https://") ||
+    low.startsWith("http://") ||
+    low.startsWith("blob:") ||
+    low.startsWith("data:image/") ||
+    low.startsWith("data:audio/") ||
+    low.startsWith("data:video/") ||
+    low.startsWith("data:application/") ||
+    low.startsWith("data:text/")
+  );
+}
+
+function resolveMediaExtLabel(m: GroupMediaAttachment): string {
+  const name = (m.name || "").trim();
+  const cleanName = name.split(/[?#]/)[0];
+  const dotIdx = cleanName.lastIndexOf(".");
+  if (dotIdx > 0 && dotIdx < cleanName.length - 1) {
+    const ext = cleanName.slice(dotIdx + 1).replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+    if (ext.length >= 1 && ext.length <= 5) return ext;
+  }
+  const urlPath = (m.url || "").startsWith("data:") ? "" : (m.url || "").split(/[?#]/)[0];
+  const uDot = urlPath.lastIndexOf(".");
+  if (uDot > 0 && uDot < urlPath.length - 1) {
+    const ext = urlPath.slice(uDot + 1).replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+    if (ext.length >= 1 && ext.length <= 5) return ext;
+  }
+  const mime = (m.mimeType || "").toLowerCase();
+  if (mime.includes("pdf")) return "PDF";
+  if (mime.includes("zip")) return "ZIP";
+  if (mime.includes("csv")) return "CSV";
+  if (mime.includes("json")) return "JSON";
+  if (mime.includes("mpeg") || mime.includes("mp3")) return "MP3";
+  if (mime.includes("wav")) return "WAV";
+  if (mime.includes("ogg")) return "OGG";
+  if (mime.includes("mp4")) return "MP4";
+  if (mime.includes("webm")) return "WEBM";
+  if (m.kind === "audio") return "AUDIO";
+  if (m.kind === "video") return "VIDEO";
+  return "FILE";
+}
+
+function resolveMediaDownloadName(m: GroupMediaAttachment): string {
+  const rawName = (m.name || "").trim();
+  if (rawName) return rawName;
+  const ext = resolveMediaExtLabel(m).toLowerCase();
+  if (m.kind === "image") return `ai-image.${ext === "file" ? "png" : ext}`;
+  if (m.kind === "video") return `ai-video.${ext === "file" ? "mp4" : ext}`;
+  if (m.kind === "audio") return `ai-audio.${ext === "file" ? "mp3" : ext}`;
+  return `ai-attachment.${ext === "file" ? "bin" : ext}`;
+}
+
+function triggerMediaDownload(url: string, filename: string): void {
+  if (!isSafeMediaUrl(url)) return;
+  const safeName = filename.trim() || "attachment";
+  if (url.startsWith("data:")) {
+    try {
+      const commaIdx = url.indexOf(",");
+      if (commaIdx > 0) {
+        const header = url.slice(5, commaIdx);
+        const payload = url.slice(commaIdx + 1);
+        const isBase64 = header.includes(";base64");
+        const mime = header.split(";")[0] || "application/octet-stream";
+        let blob: Blob;
+        if (isBase64) {
+          const bin = atob(payload);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i += 1) {
+            bytes[i] = bin.charCodeAt(i);
+          }
+          blob = new Blob([bytes], { type: mime });
+        } else {
+          blob = new Blob([decodeURIComponent(payload)], { type: mime });
+        }
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = objUrl;
+        a.download = safeName;
+        a.rel = "noopener noreferrer";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
+        return;
+      }
+    } catch {
+      // Jatuh ke tautan unduh langsung jika dekode base64 gagal.
+    }
+  }
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = safeName;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function renderMediaActionControl(m: GroupMediaAttachment): string {
+  if (!isSafeMediaUrl(m.url)) return "";
+  const fileName = resolveMediaDownloadName(m);
+  if (m.url.startsWith("data:") || m.url.startsWith("blob:")) {
+    return `<button class="group-media-action-btn" type="button" data-media-download-url="${escapeHtml(m.url)}" data-media-download-name="${escapeHtml(fileName)}" aria-label="${tHtml("Simpan lampiran")}: ${escapeHtml(fileName)}">${tHtml("Unduh")}</button>`;
+  }
+  return `<a class="group-media-action-btn" href="${escapeHtml(m.url)}" download="${escapeHtml(fileName)}" target="_blank" rel="noopener noreferrer">${tHtml("Buka")}</a>`;
+}
+
+function renderChatMediaItemsHtml(
+  mediaItems: GroupMediaAttachment[],
+  isUser = false
+): string {
+  if (!mediaItems || mediaItems.length === 0) return "";
+  const cards = mediaItems
+    .map((m) => {
+      const safeUrl = isSafeMediaUrl(m.url) ? m.url : "";
+      const displayName = (m.name || "").trim();
+      if (m.kind === "image" && safeUrl) {
+        const label = displayName || t("Gambar yang dihasilkan");
+        return `
+          <div class="group-media-card is-image">
+            <button class="group-media-img-btn" type="button" data-media-preview-url="${escapeHtml(safeUrl)}" data-media-preview-name="${escapeHtml(label)}" aria-label="${tHtml("Pratinjau gambar")}: ${escapeHtml(label)}">
+              <img class="group-media-img" src="${escapeHtml(safeUrl)}" alt="${escapeHtml(label)}" width="320" height="240" loading="lazy" />
+            </button>
+            ${!isUser ? `<div class="group-media-caption-bar"><span class="group-media-caption-name" title="${escapeHtml(label)}">${escapeHtml(label)}</span>${renderMediaActionControl(m)}</div>` : ""}
+          </div>
+        `;
+      }
+      if (m.kind === "video" && safeUrl) {
+        const label = displayName || t("Video AI");
+        return `
+          <div class="group-media-card is-video">
+            <video class="group-media-video" src="${escapeHtml(safeUrl)}" width="320" height="180" controls loading="lazy" preload="metadata" playsinline></video>
+            <div class="group-media-caption-bar">
+              <span class="group-media-caption-name" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+              ${renderMediaActionControl(m)}
+            </div>
+          </div>
+        `;
+      }
+      if (m.kind === "audio" && safeUrl) {
+        const label = displayName || t("Audio AI");
+        return `
+          <div class="group-media-audio-card">
+            <div class="group-media-audio-head">
+              <span class="group-media-ext-badge">${escapeHtml(resolveMediaExtLabel(m))}</span>
+              <span class="group-media-caption-name" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+              ${renderMediaActionControl(m)}
+            </div>
+            <audio class="group-media-audio" src="${escapeHtml(safeUrl)}" controls loading="lazy" preload="metadata"></audio>
+          </div>
+        `;
+      }
+      if (isUser && !safeUrl) {
+        return `<span class="group-media-file-chip">${escapeHtml(displayName || t("Lampiran"))}</span>`;
+      }
+      const extLabel = resolveMediaExtLabel(m);
+      const label = displayName || t("Lihat lampiran");
+      const mimeSub = (m.mimeType || "").trim();
+      return `
+        <div class="group-media-file-card">
+          <span class="group-media-ext-badge">${escapeHtml(extLabel)}</span>
+          <div class="group-media-file-meta">
+            <span class="group-media-file-name" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+            ${mimeSub ? `<span class="group-media-file-mime">${escapeHtml(mimeSub)}</span>` : ""}
+          </div>
+          ${renderMediaActionControl(m)}
+        </div>
+      `;
+    })
+    .join("");
+  return `<div class="group-msg-media ${isUser ? "user-media" : ""}">${cards}</div>`;
+}
+
+function extractMuseWidgetBlocks(raw: string): {
+  cleanText: string;
+  choiceGroups: string[][];
+  hasFallbackWidget: boolean;
+} {
+  if (!raw || (!raw.includes("[[hatch_widget:") && !raw.includes("[[maam_choices:"))) {
+    return { cleanText: raw, choiceGroups: [], hasFallbackWidget: false };
+  }
+  const choiceGroups: string[][] = [];
+  let hasFallbackWidget = false;
+  let cleanText = raw.replace(/\[\[maam_choices:([^\]]+)\]\]/g, (_m, inner: string) => {
+    const items = inner
+      .split("||")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (items.length > 0) choiceGroups.push(items);
+    return "";
+  });
+  cleanText = cleanText.replace(/\[\[hatch_widget:[^\]]+\]\]/g, () => {
+    hasFallbackWidget = true;
+    return "";
+  });
+  cleanText = cleanText.replace(/\n{3,}/g, "\n\n").trim();
+  return { cleanText, choiceGroups, hasFallbackWidget };
+}
+
+function renderMuseWidgetHtml(
+  parsed: { choiceGroups: string[][]; hasFallbackWidget: boolean },
+  senderKey: AccountKey | null,
+  jumpAttrs: string,
+  isDirect = false
+): string {
+  const parts: string[] = [];
+  const senderAttrs = senderKey
+    ? ` data-widget-choice-provider="${escapeHtml(senderKey.providerId)}" data-widget-choice-uuid="${escapeHtml(senderKey.uuid)}"`
+    : "";
+  for (const group of parsed.choiceGroups) {
+    parts.push(`
+      <div class="group-widget-choices" role="group" aria-label="${tHtml("Widget interaktif Muse")}">
+        ${group
+          .map(
+            (choice) =>
+              `<button class="group-widget-choice-btn" type="button" data-widget-choice-text="${escapeHtml(choice)}"${senderAttrs} data-widget-choice-mode="${isDirect ? "direct" : "group"}">${escapeHtml(choice)}</button>`
+          )
+          .join("")}
+      </div>
+    `);
+  }
+  if (parsed.hasFallbackWidget) {
+    parts.push(`
+      <div class="group-widget-fallback-card">
+        <span class="group-widget-fallback-label">${tHtml("Widget interaktif Muse")}</span>
+        ${jumpAttrs ? `<button class="group-media-action-btn" type="button" ${jumpAttrs}>${tHtml("Buka di Muse")}</button>` : ""}
+      </div>
+    `);
+  }
+  return parts.join("");
+}
+
+function renderMediaLightbox(): string {
+  if (!activeMediaLightbox || !isSafeMediaUrl(activeMediaLightbox.url)) return "";
+  const { url, name } = activeMediaLightbox;
+  const downloadName = name || "ai-image.png";
+  return `
+    <div class="media-lightbox-backdrop" id="media-lightbox-backdrop" role="dialog" aria-modal="true" aria-label="${tHtml("Pratinjau gambar")}">
+      <div class="media-lightbox-card">
+        <div class="media-lightbox-head">
+          <span class="media-lightbox-title" title="${escapeHtml(downloadName)}">${escapeHtml(downloadName)}</span>
+          <div class="media-lightbox-actions">
+            <button class="btn mini-btn" type="button" data-media-download-url="${escapeHtml(url)}" data-media-download-name="${escapeHtml(downloadName)}">${tHtml("Unduh")}</button>
+            <button class="btn mini-btn" id="media-lightbox-close" type="button" aria-label="${tHtml("Tutup pratinjau")}">${tHtml("Tutup")}</button>
+          </div>
+        </div>
+        <div class="media-lightbox-body">
+          <img class="media-lightbox-img" src="${escapeHtml(url)}" alt="${escapeHtml(downloadName)}" width="640" height="480" />
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderGroupRightStage(state: ManagerSnapshot): string {
   const activeGroup = state.activeGroupId
     ? state.groupChats.find((g) => g.id === state.activeGroupId)
@@ -9076,19 +9471,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
               .join(" · @")}</div>`
           : "";
       const userMediaItems = msg.media ?? [];
-      const userMediaHtml =
-        userMediaItems.length > 0
-          ? `<div class="group-msg-media user-media">
-              ${userMediaItems
-                .map((m) => {
-                  if (m.kind === "image" && m.url) {
-                    return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(m.name || t("Lihat gambar penuh"))}"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("Gambar"))}" width="320" height="240" loading="lazy" /></a>`;
-                  }
-                  return `<span class="group-media-file-chip">${escapeHtml(m.name || t("Lampiran"))}</span>`;
-                })
-                .join("")}
-            </div>`
-          : "";
+      const userMediaHtml = renderChatMediaItemsHtml(userMediaItems, true);
       const userMetaRightHtml =
         isWaStyle || isTgStyle
           ? `<span class="group-bubble-meta user-meta">${escapeHtml(msgTime)} <span class="group-read-ticks" aria-hidden="true">✓✓</span></span>`
@@ -9166,26 +9549,13 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
       : "";
 
     const mediaItems = msg.media ?? [];
-    const mediaHtml =
-      mediaItems.length > 0
-        ? `<div class="group-msg-media">
-            ${mediaItems
-              .map((m) => {
-                if (m.kind === "image") {
-                  return `<a class="group-media-img-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(m.name || t("Lihat gambar penuh"))}"><img class="group-media-img" src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || t("Gambar yang dihasilkan"))}" width="320" height="240" loading="lazy" /></a>`;
-                }
-                if (m.kind === "video") {
-                  return `<video class="group-media-video" src="${escapeHtml(m.url)}" controls preload="metadata"></video>`;
-                }
-                return `<a class="group-media-file" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.name || t("Lihat lampiran"))}</a>`;
-              })
-              .join("")}
-          </div>`
-        : "";
+    const mediaHtml = renderChatMediaItemsHtml(mediaItems, false);
+    const widgetParsed = extractMuseWidgetBlocks(msg.content);
+    const widgetHtml = renderMuseWidgetHtml(widgetParsed, senderKey, jumpAttrs, false);
 
     const bodyContent =
-      msg.content.trim() || mediaHtml
-        ? `${msg.content.trim() ? `<div class="group-msg-text md-rendered">${renderMessageTextWithMentions(msg.content, memberAliases)}</div>` : ""}${mediaHtml}`
+      widgetParsed.cleanText || mediaHtml || widgetHtml
+        ? `${widgetParsed.cleanText ? `<div class="group-msg-text md-rendered">${renderMessageTextWithMentions(widgetParsed.cleanText, memberAliases)}</div>` : ""}${widgetHtml}${mediaHtml}`
         : msg.status === "queued"
           ? `<div class="group-msg-pending">${tHtml("Menunggu giliran di belakang anggota lain…")}</div>`
           : msg.status === "sending"
@@ -9194,8 +9564,14 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
               ? `<div class="group-msg-pending">${tHtml("Menulis balasan…")}</div>`
               : "";
 
+    const isMobilePlatformView = isMobilePlatform(state.platform);
     const canSyncReply = Boolean(
-      senderKey && !meta?.isExternal && !isMsgInflight
+      senderKey && !meta?.isExternal && !isMsgInflight && !isMobilePlatformView
+    );
+    const canMobileFooterRetry = Boolean(
+      isMobilePlatformView &&
+        !isMsgInflight &&
+        (msg.status === "error" || msg.status === "needs_auth")
     );
     const isSyncing = syncingMsgIds.has(msg.id);
     const stopOneBtnHtml = isMsgInflight
@@ -9203,7 +9579,9 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
       : "";
     const syncBtnHtml = canSyncReply
       ? `<button class="group-pin-icon-btn ${isSyncing ? "is-spinning" : ""}" data-sync-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("Sinkronkan balasan terbaru tanpa kirim ulang")}" aria-label="${tHtml("Sinkronkan balasan terbaru")}" type="button" ${isSyncing ? "disabled" : ""}>${ICON_REFRESH}</button>`
-      : "";
+      : canMobileFooterRetry
+        ? `<button class="group-pin-icon-btn" data-retry-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("Coba lagi")}" aria-label="${tHtml("Coba lagi")}" type="button">${ICON_REFRESH}</button>`
+        : "";
     const pinBtnHtml = msg.content.trim()
       ? `<button class="group-pin-icon-btn" data-pin-msg-id="${escapeHtml(msg.id)}" data-tooltip="${tHtml("Simpan ke konteks bersama")}" aria-label="${tHtml("Simpan ke konteks bersama")}" type="button">${ICON_PIN}</button>`
       : "";
@@ -9811,6 +10189,7 @@ function render(): void {
           ${renderDesktopNoticeToast(snapshot)}
           ${renderDownloadToast()}
           ${renderModal(snapshot, provider)}
+          ${renderMediaLightbox()}
         </div>
       `;
     } else {
@@ -9841,6 +10220,7 @@ function render(): void {
           ${renderDesktopNoticeToast(snapshot)}
           ${renderDownloadToast()}
           ${renderModal(snapshot, provider)}
+          ${renderMediaLightbox()}
         </div>
       `;
     }
@@ -9855,6 +10235,7 @@ function render(): void {
         ${renderDesktopNoticeToast(snapshot)}
         ${renderDownloadToast()}
         ${renderModal(snapshot, provider)}
+        ${renderMediaLightbox()}
       </div>
     `;
     applyDesktopSidebarDom(false);
@@ -9884,6 +10265,7 @@ function render(): void {
     }
   }
   restoreChatMessageScrollPositions();
+  syncMobileBackHistoryGuard();
   shouldAnimateModal = false;
   if (
     activeQuotaHoverKey &&
@@ -16048,10 +16430,101 @@ function groupModalVisualSignature(s: ManagerSnapshot): string {
   });
 }
 
+function tryPatchStreamingGroupInPlace(
+  prev: ManagerSnapshot | null,
+  next: ManagerSnapshot
+): boolean {
+  if (!prev || modal.kind !== "none" || activeMediaLightbox) return false;
+  if (viewMode !== "groups" || !next.activeGroupId || prev.activeGroupId !== next.activeGroupId) {
+    return false;
+  }
+  if (isMobilePlatform(next.platform) && mobileGroupListOpen) return false;
+  if (
+    prev.notice !== next.notice ||
+    prev.conflicts.length !== next.conflicts.length ||
+    prev.accounts.length !== next.accounts.length ||
+    prev.groupChats.length !== next.groupChats.length
+  ) {
+    return false;
+  }
+  const msgEl = document.querySelector<HTMLElement>(
+    `.group-messages[data-chat-scroll-key="group:${CSS.escape(next.activeGroupId)}"]`
+  );
+  if (!msgEl) return false;
+  const prevGroup = prev.groupChats.find((g) => g.id === prev.activeGroupId);
+  const nextGroup = next.groupChats.find((g) => g.id === next.activeGroupId);
+  if (
+    !prevGroup ||
+    !nextGroup ||
+    prevGroup.messages.length !== nextGroup.messages.length ||
+    prevGroup.name !== nextGroup.name ||
+    prevGroup.members.length !== nextGroup.members.length
+  ) {
+    return false;
+  }
+
+  const changedIndices: number[] = [];
+  for (let i = 0; i < nextGroup.messages.length; i += 1) {
+    const pm = prevGroup.messages[i];
+    const nm = nextGroup.messages[i];
+    if (
+      pm.id !== nm.id ||
+      pm.role !== nm.role ||
+      pm.status !== nm.status ||
+      pm.error !== nm.error ||
+      (pm.media?.length ?? 0) !== (nm.media?.length ?? 0)
+    ) {
+      return false;
+    }
+    if (pm.content !== nm.content) {
+      if (
+        nm.status !== "streaming" ||
+        !pm.content.trim() ||
+        !nm.content.trim() ||
+        nm.content.includes("[[hatch_widget:") ||
+        nm.content.includes("[[maam_choices:")
+      ) {
+        return false;
+      }
+      changedIndices.push(i);
+    }
+  }
+  if (changedIndices.length === 0) return false;
+
+  const memberAliases = nextGroup.members.map((m) => resolveMemberMeta(next, m).alias);
+  const targets: Array<{ el: HTMLElement; content: string }> = [];
+  for (const idx of changedIndices) {
+    const nm = nextGroup.messages[idx];
+    const textEl = msgEl.querySelector<HTMLElement>(
+      `.group-msg[data-msg-id="${CSS.escape(nm.id)}"] .group-msg-text`
+    );
+    if (!textEl) return false;
+    targets.push({ el: textEl, content: nm.content });
+  }
+
+  const scrollKey = `group:${next.activeGroupId}`;
+  const prevDist = msgEl.scrollHeight - msgEl.scrollTop - msgEl.clientHeight;
+  const shouldStickBottom =
+    !chatTouchDragging &&
+    Date.now() >= chatScrollUserActiveUntil &&
+    (chatScrollStates[scrollKey]?.atBottom ?? prevDist <= 24) &&
+    prevDist <= 28;
+
+  for (const item of targets) {
+    item.el.innerHTML = renderMessageTextWithMentions(item.content, memberAliases);
+  }
+  snapshot = next;
+  if (shouldStickBottom) {
+    suppressChatScrollCaptureUntil = Date.now() + 80;
+    msgEl.scrollTop = msgEl.scrollHeight;
+    chatScrollStates[scrollKey] = { scrollTop: msgEl.scrollTop, atBottom: true };
+  }
+  return true;
+}
+
 async function bootstrap(): Promise<void> {
-  await listen<ManagerSnapshot>("manager-state-changed", (event) => {
+  const applyManagerSnapshot = (nextSnapshot: ManagerSnapshot): void => {
     const prevSnapshot = snapshot;
-    const nextSnapshot = event.payload;
     const activeElId = document.activeElement?.id ?? "";
     if (
       chatSearchComposing &&
@@ -16073,6 +16546,22 @@ async function bootstrap(): Promise<void> {
       }
       return;
     }
+    if (tryPatchStreamingGroupInPlace(prevSnapshot, nextSnapshot)) {
+      return;
+    }
+    if (chatTouchDragging) {
+      pendingDeferredSnapshot = nextSnapshot;
+      if (deferredSnapshotTimer === null) {
+        deferredSnapshotTimer = window.setTimeout(() => {
+          deferredSnapshotTimer = null;
+          chatTouchDragging = false;
+          const queued = pendingDeferredSnapshot;
+          pendingDeferredSnapshot = null;
+          if (queued) applyManagerSnapshot(queued);
+        }, 700);
+      }
+      return;
+    }
     saveScrollPosition();
     snapshot = nextSnapshot;
     syncAndroidDocumentZoom(clampUiZoomPercent(snapshot.settings.uiZoomPercent));
@@ -16082,6 +16571,79 @@ async function bootstrap(): Promise<void> {
     }
     render();
     restoreScrollPosition();
+  };
+
+  const flushDeferredSnapshotAfterTouch = (): void => {
+    if (!chatTouchDragging) return;
+    chatTouchDragging = false;
+    chatScrollUserActiveUntil = Date.now() + 450;
+    if (deferredSnapshotTimer !== null) {
+      window.clearTimeout(deferredSnapshotTimer);
+      deferredSnapshotTimer = null;
+    }
+    if (pendingDeferredSnapshot) {
+      const queued = pendingDeferredSnapshot;
+      pendingDeferredSnapshot = null;
+      window.setTimeout(() => {
+        if (!chatTouchDragging) applyManagerSnapshot(queued);
+      }, 120);
+    }
+  };
+
+  document.addEventListener(
+    "touchstart",
+    (ev) => {
+      if ((ev.target as HTMLElement | null)?.closest(".group-messages")) {
+        chatTouchDragging = true;
+        chatScrollUserActiveUntil = Date.now() + 800;
+      }
+    },
+    { passive: true, capture: true }
+  );
+  document.addEventListener("touchend", flushDeferredSnapshotAfterTouch, {
+    passive: true,
+    capture: true,
+  });
+  document.addEventListener("touchcancel", flushDeferredSnapshotAfterTouch, {
+    passive: true,
+    capture: true,
+  });
+  document.addEventListener(
+    "wheel",
+    (ev) => {
+      const msgEl = (ev.target as HTMLElement | null)?.closest<HTMLElement>(
+        ".group-messages[data-chat-scroll-key]"
+      );
+      if (!msgEl) return;
+      chatScrollUserActiveUntil = Date.now() + 450;
+      const key = msgEl.dataset.chatScrollKey;
+      if (key && ev.deltaY < 0) {
+        chatScrollStates[key] = { scrollTop: msgEl.scrollTop, atBottom: false };
+      }
+    },
+    { passive: true, capture: true }
+  );
+  document.addEventListener(
+    "scroll",
+    (ev) => {
+      if (Date.now() < suppressChatScrollCaptureUntil) return;
+      const msgEl = ev.target instanceof HTMLElement ? ev.target : null;
+      if (!msgEl || !msgEl.matches(".group-messages[data-chat-scroll-key]")) return;
+      const key = msgEl.dataset.chatScrollKey;
+      if (!key || msgEl.clientHeight <= 0) return;
+      const prev = chatScrollStates[key];
+      const scrolledUp = Boolean(prev && msgEl.scrollTop < prev.scrollTop - 2);
+      const dist = msgEl.scrollHeight - msgEl.scrollTop - msgEl.clientHeight;
+      chatScrollStates[key] = {
+        scrollTop: msgEl.scrollTop,
+        atBottom: !scrolledUp && dist <= 24,
+      };
+    },
+    { passive: true, capture: true }
+  );
+
+  await listen<ManagerSnapshot>("manager-state-changed", (event) => {
+    applyManagerSnapshot(event.payload);
   });
 
   await listen<DownloadNoticeEvent>("download-event", (event) => {
@@ -16246,6 +16808,11 @@ async function bootstrap(): Promise<void> {
   // Tangani tombol dan gestur Back Android agar kembali bertahap ke beranda sebelum keluar aplikasi.
   const handleAndroidBackNavigation = (): boolean => {
     if (!snapshot) return false;
+    if (activeMediaLightbox) {
+      activeMediaLightbox = null;
+      render();
+      return true;
+    }
     if (modal.kind !== "none") {
       if (modal.kind === "cue-auth") {
         if (directSearchOpen) {
@@ -16344,7 +16911,93 @@ async function bootstrap(): Promise<void> {
   (window as Window & { __maamHandleAndroidBack?: () => boolean }).__maamHandleAndroidBack =
     handleAndroidBackNavigation;
 
+  window.addEventListener("popstate", () => {
+    if (pendingMobileBackGuardPops > 0) {
+      pendingMobileBackGuardPops -= 1;
+      return;
+    }
+    mobileBackGuardDepth = Math.max(0, mobileBackGuardDepth - 1);
+    const handled = handleAndroidBackNavigation();
+    if (handled) {
+      syncMobileBackHistoryGuard();
+    }
+  });
+
+  document.addEventListener("click", (ev) => {
+    const target = ev.target as HTMLElement | null;
+    if (!target) return;
+    const choiceBtn = target.closest<HTMLElement>("[data-widget-choice-text]");
+    if (choiceBtn) {
+      ev.preventDefault();
+      const choiceText = (choiceBtn.dataset.widgetChoiceText || "").trim();
+      const isDirectChoice = choiceBtn.dataset.widgetChoiceMode === "direct";
+      if (!choiceText) return;
+      if (!isDirectChoice && snapshot?.activeGroupId && !groupSending) {
+        const gid = snapshot.activeGroupId;
+        const pid = choiceBtn.dataset.widgetChoiceProvider || "";
+        const uuid = choiceBtn.dataset.widgetChoiceUuid || "";
+        const targets = pid && uuid ? [{ providerId: pid, uuid }] : null;
+        groupSending = true;
+        forceChatScrollBottomKeys.add(`group:${gid}`);
+        void callCommand("send_group_message", {
+          groupId: gid,
+          content: choiceText,
+          targetMembers: targets,
+          autoChannels: null,
+          attachments: null,
+        }).finally(() => {
+          groupSending = false;
+          rerenderPreservingScroll();
+        });
+        return;
+      }
+      const inputEl = document.querySelector<HTMLTextAreaElement>(
+        isDirectChoice ? "#cue-direct-input" : "#group-chat-input"
+      );
+      if (inputEl) {
+        inputEl.value = choiceText;
+        inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+        inputEl.focus();
+      }
+      return;
+    }
+    const dlBtn = target.closest<HTMLElement>("[data-media-download-url]");
+    if (dlBtn) {
+      ev.preventDefault();
+      const url = dlBtn.dataset.mediaDownloadUrl || "";
+      const name = dlBtn.dataset.mediaDownloadName || "attachment";
+      triggerMediaDownload(url, name);
+      return;
+    }
+    const previewBtn = target.closest<HTMLElement>("[data-media-preview-url]");
+    if (previewBtn) {
+      ev.preventDefault();
+      const url = previewBtn.dataset.mediaPreviewUrl || "";
+      if (isSafeMediaUrl(url)) {
+        activeMediaLightbox = {
+          url,
+          name: previewBtn.dataset.mediaPreviewName || t("Gambar yang dihasilkan"),
+        };
+        render();
+      }
+      return;
+    }
+    if (
+      activeMediaLightbox &&
+      (target.closest("#media-lightbox-close") || target.id === "media-lightbox-backdrop")
+    ) {
+      activeMediaLightbox = null;
+      render();
+    }
+  });
+
   window.addEventListener("keydown", async (ev) => {
+    if (ev.key === "Escape" && activeMediaLightbox) {
+      ev.preventDefault();
+      activeMediaLightbox = null;
+      render();
+      return;
+    }
     if (
       (ev.key === "Enter" || ev.key === " ") &&
       ev.target instanceof HTMLElement &&
@@ -16467,6 +17120,7 @@ async function bootstrap(): Promise<void> {
   await syncNativeLanguage();
   syncViewModeFromSnapshot(snapshot);
   if (isMobilePlatform(snapshot.platform)) {
+    mobileGroupListOpen = true;
     const syncIosViewport = () => {
       const vv = window.visualViewport;
       if (!vv) return;

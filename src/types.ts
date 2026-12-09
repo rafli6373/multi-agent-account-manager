@@ -262,7 +262,7 @@ export interface SiteAdaptersSnapshot {
 }
 
 export interface GroupMediaAttachment {
-  kind: "image" | "video" | "file" | string;
+  kind: "image" | "video" | "audio" | "file" | string;
   url: string;
   mimeType?: string | null;
   name?: string | null;

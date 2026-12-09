@@ -1,6 +1,6 @@
 use crate::protocol_client::{
-  build_protocol_http_client, extract_markdown_media, fetch_media_as_data_url, ProtocolOutcome,
-  ProtocolReply,
+  build_protocol_http_client, classify_media_kind, extract_markdown_media,
+  fetch_media_as_data_url, infer_media_filename, ProtocolOutcome, ProtocolReply,
 };
 use crate::storage::{GroupMediaAttachment, QuotaDetail};
 use futures_util::{SinkExt, StreamExt};
@@ -1185,41 +1185,31 @@ pub async fn convert_attachments_to_media(
 ) -> Vec<GroupMediaAttachment> {
   let mut media: Vec<GroupMediaAttachment> = Vec::new();
   for (url, mime, name) in attachments {
-    let lower_mime = mime.as_deref().unwrap_or("").to_ascii_lowercase();
-    let lower_url = url.to_ascii_lowercase();
-    let kind = if lower_mime.starts_with("video/")
-      || lower_url.ends_with(".mp4")
-      || lower_url.ends_with(".webm")
-      || lower_url.ends_with(".mov")
-    {
-      "video"
-    } else if lower_mime.starts_with("audio/")
-      || lower_url.ends_with(".mp3")
-      || lower_url.ends_with(".wav")
-      || lower_url.ends_with(".m4a")
-    {
-      "audio"
-    } else {
-      "image"
-    };
-    let final_url = if kind == "image" {
-      fetch_media_as_data_url(
-        client,
-        cookie_header,
-        &url,
-        mime.as_deref().unwrap_or("image/png"),
+    let kind = classify_media_kind(mime.as_deref(), name.as_deref().unwrap_or(&url));
+    let (fallback_mime, max_bytes) = match kind {
+      "image" => (mime.as_deref().unwrap_or("image/png"), 4 * 1024 * 1024),
+      "audio" => (mime.as_deref().unwrap_or("audio/mpeg"), 6 * 1024 * 1024),
+      "video" => (mime.as_deref().unwrap_or("video/mp4"), 8 * 1024 * 1024),
+      _ => (
+        mime.as_deref().unwrap_or("application/octet-stream"),
         4 * 1024 * 1024,
-      )
-      .await
-      .unwrap_or_else(|| url.clone())
-    } else {
-      url.clone()
+      ),
     };
+    let final_url = fetch_media_as_data_url(
+      client,
+      cookie_header,
+      &url,
+      fallback_mime,
+      max_bytes,
+    )
+    .await
+    .unwrap_or_else(|| url.clone());
+    let resolved_name = infer_media_filename(&url, name.as_deref());
     media.push(GroupMediaAttachment {
       kind: kind.to_string(),
       url: final_url,
       mime_type: mime,
-      name,
+      name: resolved_name,
     });
   }
   for item in extract_markdown_media(text) {

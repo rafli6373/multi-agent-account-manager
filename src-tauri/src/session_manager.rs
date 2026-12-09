@@ -42,7 +42,7 @@ const REVIEW_FALLBACK_CHAR_LIMIT: usize = 4500;
 const AUTO_ROUTE_STICKY_MAX_USED_PCT: u8 = 85;
 #[cfg_attr(not(desktop), allow(dead_code))]
 const AUTO_ROUTE_COOLDOWN_MS: u64 = 120_000;
-const LEFT_PANE_WIDTH: f64 = 340.0;
+const LEFT_PANE_WIDTH: f64 = 376.0;
 #[cfg_attr(not(desktop), allow(dead_code))]
 const DESKTOP_WEBVIEW_TOP_OFFSET: f64 = 52.0;
 #[cfg(desktop)]
@@ -577,12 +577,16 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
       const rawVal = (typeof s.usageRowValueLabel === 'string' && s.usageRowValueLabel.trim())
         || (typeof s.usage_row_value_label === 'string' && s.usage_row_value_label.trim())
         || '';
-      const planValue = rawVal
+      let planValue = rawVal
         || (u.state === 'UNLIMITED' ? 'Tanpa batas'
           : planUsedPercent !== null ? ('Terpakai ' + planUsedPercent + '%')
           : qStatus === 'DEPLETED' ? 'Habis'
           : qStatus === 'LOW' ? 'Menipis'
           : 'Kuota cukup');
+      const planRemTok = u.remainingTokens ?? u.remaining_tokens ?? u.tokensRemaining ?? u.tokens_remaining ?? u.tokenBalance ?? u.token_balance;
+      if (typeof planRemTok === 'number' && Number.isFinite(planRemTok) && planRemTok >= 0 && !planValue.includes('(') && !/token/i.test(planValue)) {
+        planValue = planValue + ' (Sisa ' + Math.round(planRemTok).toLocaleString('id-ID') + ' token)';
+      }
       let planSubtext = (typeof s.statusSubtitle === 'string' && s.statusSubtitle.trim())
         || (typeof s.status_subtitle === 'string' && s.status_subtitle.trim())
         || (typeof s.usageRowFooter === 'string' && s.usageRowFooter.trim())
@@ -607,14 +611,29 @@ const LOGIN_CAPTURE_INIT_JS: &str = r#"(() => {
       let extraValue = null;
       let extraSubtext = null;
       let extraUsedPercent = null;
-      if (topupVal || (typeof topupTot === 'number' && topupTot > 0)) {
+      if (topupVal || (typeof topupTot === 'number' && topupTot > 0) || (typeof topupBal === 'number' && topupBal > 0)) {
         extraLabel = (typeof s.topupRowLabel === 'string' && s.topupRowLabel.trim())
           || (typeof s.topup_row_label === 'string' && s.topup_row_label.trim())
           || 'Kuota tambahan';
         if (typeof topupTot === 'number' && topupTot > 0 && typeof topupBal === 'number') {
           extraUsedPercent = Math.max(0, Math.min(100, Math.round(((topupTot - topupBal) / topupTot) * 100)));
         }
-        extraValue = topupVal || (extraUsedPercent !== null ? ('Terpakai ' + extraUsedPercent + '%') : null);
+        const balText = (typeof topupBal === 'number' && Number.isFinite(topupBal) && topupBal >= 0)
+          ? (Math.round(topupBal).toLocaleString('id-ID') + ' token')
+          : '';
+        if (topupVal) {
+          extraValue = (balText && topupVal.includes('%') && !topupVal.includes('(') && !/token|credit|口令/i.test(topupVal))
+            ? (topupVal + ' (Sisa ' + balText + ')')
+            : topupVal;
+        } else {
+          extraValue = extraUsedPercent !== null && balText
+            ? ('Terpakai ' + extraUsedPercent + '% (Sisa ' + balText + ')')
+            : balText
+              ? ('Sisa ' + balText)
+              : extraUsedPercent !== null
+                ? ('Terpakai ' + extraUsedPercent + '%')
+                : null;
+        }
         extraSubtext = 'Tidak pernah kedaluwarsa';
       }
       return {
@@ -11820,10 +11839,17 @@ impl SessionManager {
       if att.data_base64.len() > 14_000_000 {
         return Err(format!("Ukuran file \"{}\" melebihi batas 10MB", att.name));
       }
-      let is_img = att.mime_type.trim().to_ascii_lowercase().starts_with("image/");
-      if is_img && att.data_base64.len() <= 350_000 {
+      let mime_low = att.mime_type.trim().to_ascii_lowercase();
+      if mime_low.starts_with("image/") && att.data_base64.len() <= 350_000 {
         user_media.push(GroupMediaAttachment {
           kind: "image".to_string(),
+          url: format!("data:{};base64,{}", att.mime_type.trim(), att.data_base64.trim()),
+          mime_type: Some(att.mime_type.clone()),
+          name: Some(att.name.clone()),
+        });
+      } else if mime_low.starts_with("audio/") && att.data_base64.len() <= 700_000 {
+        user_media.push(GroupMediaAttachment {
+          kind: "audio".to_string(),
           url: format!("data:{};base64,{}", att.mime_type.trim(), att.data_base64.trim()),
           mime_type: Some(att.mime_type.clone()),
           name: Some(att.name.clone()),
@@ -21777,10 +21803,17 @@ impl SessionManager {
         if att.data_base64.len() > 14_000_000 {
           return Err(format!("Ukuran file \"{}\" melebihi batas 10MB", att.name));
         }
-        let is_img = att.mime_type.trim().to_ascii_lowercase().starts_with("image/");
-        if is_img && att.data_base64.len() <= 350_000 {
+        let mime_low = att.mime_type.trim().to_ascii_lowercase();
+        if mime_low.starts_with("image/") && att.data_base64.len() <= 350_000 {
           user_media.push(GroupMediaAttachment {
             kind: "image".to_string(),
+            url: format!("data:{};base64,{}", att.mime_type.trim(), att.data_base64.trim()),
+            mime_type: Some(att.mime_type.clone()),
+            name: Some(att.name.clone()),
+          });
+        } else if mime_low.starts_with("audio/") && att.data_base64.len() <= 700_000 {
+          user_media.push(GroupMediaAttachment {
+            kind: "audio".to_string(),
             url: format!("data:{};base64,{}", att.mime_type.trim(), att.data_base64.trim()),
             mime_type: Some(att.mime_type.clone()),
             name: Some(att.name.clone()),
@@ -22282,7 +22315,7 @@ impl SessionManager {
     #[cfg(not(desktop))]
     {
       let _ = (app, group_id, msg_id);
-      Err("Fitur obrolan grup sementara hanya didukung di desktop".to_string())
+      Err("Sinkron halaman web hanya tersedia di desktop; gunakan Coba lagi untuk meminta ulang balasan".to_string())
     }
 
     #[cfg(desktop)]

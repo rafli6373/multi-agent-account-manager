@@ -134,44 +134,138 @@ pub fn build_protocol_http_client(
   Ok(built)
 }
 
+pub fn is_downloadable_file_ext(url_or_name: &str) -> bool {
+  let path = url_or_name
+    .trim()
+    .split(['?', '#'])
+    .next()
+    .unwrap_or("")
+    .to_ascii_lowercase();
+  [
+    ".pdf", ".zip", ".7z", ".rar", ".gz", ".tar", ".tgz", ".docx", ".doc", ".xlsx", ".xls",
+    ".pptx", ".ppt", ".csv", ".tsv", ".json", ".txt", ".md", ".epub", ".rtf", ".xml", ".sql",
+    ".py", ".js", ".ts", ".html", ".css", ".apk", ".exe", ".dmg",
+  ]
+  .iter()
+  .any(|ext| path.ends_with(ext))
+}
+
+pub fn classify_media_kind(mime: Option<&str>, name_or_url: &str) -> &'static str {
+  if let Some(m) = mime {
+    let ml = m.trim().to_ascii_lowercase();
+    if ml.starts_with("image/") {
+      return "image";
+    }
+    if ml.starts_with("video/") {
+      return "video";
+    }
+    if ml.starts_with("audio/") {
+      return "audio";
+    }
+  }
+  let trimmed = name_or_url.trim().to_ascii_lowercase();
+  if trimmed.starts_with("data:image/") {
+    return "image";
+  }
+  if trimmed.starts_with("data:video/") {
+    return "video";
+  }
+  if trimmed.starts_with("data:audio/") {
+    return "audio";
+  }
+  let path = trimmed.split(['?', '#']).next().unwrap_or("");
+  if [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg", ".avif"]
+    .iter()
+    .any(|ext| path.ends_with(ext))
+  {
+    "image"
+  } else if [".mp4", ".webm", ".mov", ".m4v", ".mkv", ".ogv"]
+    .iter()
+    .any(|ext| path.ends_with(ext))
+  {
+    "video"
+  } else if [".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".opus", ".oga"]
+    .iter()
+    .any(|ext| path.ends_with(ext))
+  {
+    "audio"
+  } else {
+    "file"
+  }
+}
+
+pub fn infer_media_filename(url: &str, name: Option<&str>) -> Option<String> {
+  if let Some(n) = name.map(str::trim).filter(|s| !s.is_empty()) {
+    return Some(n.to_string());
+  }
+  let clean = url.trim().split(['?', '#']).next().unwrap_or("");
+  if clean.starts_with("data:") {
+    return None;
+  }
+  let seg = clean.rsplit('/').next().unwrap_or("").trim();
+  if !seg.is_empty() && seg.contains('.') && seg.len() <= 140 {
+    Some(seg.to_string())
+  } else {
+    None
+  }
+}
+
 pub fn extract_markdown_media(text: &str) -> Vec<GroupMediaAttachment> {
   let mut out = Vec::new();
   let mut seen = std::collections::HashSet::new();
   let bytes = text.as_bytes();
   let mut i = 0usize;
   while i + 3 < bytes.len() {
-    if bytes[i] == b'!' && bytes[i + 1] == b'[' {
-      if let Some(close_bracket) = text[i + 2..].find("](") {
-        let alt_start = i + 2;
-        let url_start = alt_start + close_bracket + 2;
-        if let Some(close_paren) = text[url_start..].find(')') {
-          let alt = text[alt_start..alt_start + close_bracket].trim();
-          let raw_target = text[url_start..url_start + close_paren].trim();
-          let url = raw_target
-            .split_whitespace()
-            .next()
-            .unwrap_or("")
-            .trim_matches(['<', '>']);
-          if (url.starts_with("https://")
-            || url.starts_with("http://")
-            || url.starts_with("data:image/"))
-            && seen.insert(url.to_string())
-          {
-            let lower = url.to_ascii_lowercase();
-            let kind = if lower.contains(".mp4") || lower.contains(".webm") || lower.contains(".mov") {
-              "video"
-            } else {
-              "image"
-            };
-            out.push(GroupMediaAttachment {
-              kind: kind.to_string(),
-              url: url.to_string(),
-              mime_type: None,
-              name: if alt.is_empty() { None } else { Some(alt.to_string()) },
-            });
+    let is_img_syntax = bytes[i] == b'!' && bytes[i + 1] == b'[';
+    let is_link_syntax = bytes[i] == b'[' && (i == 0 || bytes[i - 1] != b'!');
+    if is_img_syntax || is_link_syntax {
+      let label_start = if is_img_syntax { i + 2 } else { i + 1 };
+      if let Some(close_bracket) = text[label_start..].find("](") {
+        let label_end = label_start + close_bracket;
+        if !text[label_start..label_end].contains('\n') {
+          let url_start = label_end + 2;
+          if let Some(close_paren) = text[url_start..].find(')') {
+            let label = text[label_start..label_end].trim();
+            let raw_target = text[url_start..url_start + close_paren].trim();
+            let url = raw_target
+              .split_whitespace()
+              .next()
+              .unwrap_or("")
+              .trim_matches(['<', '>']);
+            let is_valid_scheme = url.starts_with("https://")
+              || url.starts_with("http://")
+              || url.starts_with("data:image/")
+              || url.starts_with("data:audio/")
+              || url.starts_with("data:video/");
+            if is_valid_scheme {
+              let detected = classify_media_kind(None, url);
+              let include = if is_img_syntax {
+                true
+              } else {
+                detected == "audio"
+                  || detected == "video"
+                  || (detected == "file" && is_downloadable_file_ext(url))
+              };
+              if include && seen.insert(url.to_string()) {
+                let kind = if is_img_syntax && detected == "file" {
+                  "image"
+                } else {
+                  detected
+                };
+                out.push(GroupMediaAttachment {
+                  kind: kind.to_string(),
+                  url: url.to_string(),
+                  mime_type: None,
+                  name: infer_media_filename(
+                    url,
+                    if label.is_empty() { None } else { Some(label) },
+                  ),
+                });
+              }
+            }
+            i = url_start + close_paren + 1;
+            continue;
           }
-          i = url_start + close_paren + 1;
-          continue;
         }
       }
     }
@@ -221,12 +315,15 @@ mod tests {
 
   #[test]
   fn extract_markdown_media_deduplicates_and_classifies() {
-    let md = "Lihat gambar ![img](https://cdn.example.com/a.png) dan ![vid](https://cdn.example.com/b.mp4) serta duplikat ![dup](https://cdn.example.com/a.png)";
+    let md = "Lihat gambar ![img](https://cdn.example.com/a.png), ![vid](https://cdn.example.com/b.mp4), [suara](https://cdn.example.com/c.mp3), [laporan](https://cdn.example.com/d.pdf) serta duplikat ![dup](https://cdn.example.com/a.png)";
     let list = extract_markdown_media(md);
-    assert_eq!(list.len(), 2);
+    assert_eq!(list.len(), 4);
     assert_eq!(list[0].kind, "image");
     assert_eq!(list[0].url, "https://cdn.example.com/a.png");
     assert_eq!(list[1].kind, "video");
+    assert_eq!(list[2].kind, "audio");
+    assert_eq!(list[3].kind, "file");
+    assert_eq!(list[3].name.as_deref(), Some("laporan"));
   }
 
   #[test]

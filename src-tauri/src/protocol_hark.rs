@@ -1,5 +1,6 @@
 use crate::protocol_client::{
-  build_protocol_http_client, fetch_media_as_data_url, DirectUploadAttachment, ProtocolOutcome,
+  build_protocol_http_client, classify_media_kind, extract_markdown_media,
+  fetch_media_as_data_url, infer_media_filename, DirectUploadAttachment, ProtocolOutcome,
   ProtocolReply,
 };
 use crate::storage::{DirectApprovalOption, DirectApprovalRequest, GroupMediaAttachment, QuotaDetail};
@@ -842,31 +843,6 @@ fn upsert_hark_msg_with_ctx(
   );
 }
 
-fn classify_media_kind(mime: Option<&str>, name_or_url: &str) -> &'static str {
-  let lower = name_or_url.to_ascii_lowercase();
-  if let Some(m) = mime {
-    let ml = m.to_ascii_lowercase();
-    if ml.starts_with("image/") {
-      return "image";
-    }
-    if ml.starts_with("video/") {
-      return "video";
-    }
-  }
-  if lower.ends_with(".png")
-    || lower.ends_with(".jpg")
-    || lower.ends_with(".jpeg")
-    || lower.ends_with(".webp")
-    || lower.ends_with(".gif")
-  {
-    "image"
-  } else if lower.ends_with(".mp4") || lower.ends_with(".webm") || lower.ends_with(".mov") {
-    "video"
-  } else {
-    "file"
-  }
-}
-
 pub fn parse_hark_cid_from_thread_url(raw: &str) -> Option<String> {
   let trimmed = raw.trim();
   if trimmed.is_empty() {
@@ -1140,25 +1116,36 @@ async fn poll_hark_reply(
               .and_then(|v| v.as_str())
               .map(ToString::to_string);
             let kind = classify_media_kind(mime.as_deref(), name.as_deref().unwrap_or(&full_url));
-            let resolved_url = if kind == "image" {
-              fetch_media_as_data_url(
-                client,
-                cookie_header,
-                &full_url,
-                mime.as_deref().unwrap_or("image/png"),
+            let (fallback_mime, max_bytes) = match kind {
+              "image" => (mime.as_deref().unwrap_or("image/png"), 4 * 1024 * 1024),
+              "audio" => (mime.as_deref().unwrap_or("audio/mpeg"), 6 * 1024 * 1024),
+              "video" => (mime.as_deref().unwrap_or("video/mp4"), 8 * 1024 * 1024),
+              _ => (
+                mime.as_deref().unwrap_or("application/octet-stream"),
                 4 * 1024 * 1024,
-              )
-              .await
-              .unwrap_or(full_url)
-            } else {
-              full_url
+              ),
             };
+            let resolved_url = fetch_media_as_data_url(
+              client,
+              cookie_header,
+              &full_url,
+              fallback_mime,
+              max_bytes,
+            )
+            .await
+            .unwrap_or_else(|| full_url.clone());
+            let resolved_name = infer_media_filename(&full_url, name.as_deref());
             media.push(GroupMediaAttachment {
               kind: kind.to_string(),
               url: resolved_url,
               mime_type: mime,
-              name,
+              name: resolved_name,
             });
+          }
+          for item in extract_markdown_media(&text) {
+            if !media.iter().any(|existing| existing.url == item.url) {
+              media.push(item);
+            }
           }
           return ProtocolOutcome::Ok(ProtocolReply {
             text,

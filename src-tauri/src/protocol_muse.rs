@@ -1,6 +1,7 @@
 use crate::protocol_client::{
-  build_protocol_http_client, fetch_media_as_data_url, DirectUploadAttachment, ProtocolOutcome,
-  ProtocolReply,
+  build_protocol_http_client, classify_media_kind, extract_markdown_media,
+  fetch_media_as_data_url, infer_media_filename, is_downloadable_file_ext, DirectUploadAttachment,
+  ProtocolOutcome, ProtocolReply,
 };
 use crate::storage::{
   DirectApprovalOption, DirectApprovalRequest, GroupMediaAttachment, QuotaDetail,
@@ -167,6 +168,18 @@ pub async fn auth_check(
   ProtocolOutcome::FallbackWebView("Gagal mengurai respons autentikasi Muse".to_string())
 }
 
+fn format_grouped_u64(n: u64) -> String {
+  let digits = n.to_string();
+  let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+  for (i, ch) in digits.chars().rev().enumerate() {
+    if i > 0 && i % 3 == 0 {
+      out.push('.');
+    }
+    out.push(ch);
+  }
+  out.chars().rev().collect()
+}
+
 fn format_muse_reset_epoch(raw_ts: f64) -> Option<String> {
   if raw_ts <= 1_000_000_000.0 {
     return None;
@@ -264,7 +277,16 @@ fn map_muse_subscription_value(node: &Value) -> Option<(Option<String>, Option<u
     .map(str::trim)
     .filter(|t| !t.is_empty())
     .map(ToString::to_string);
-  let plan_value = raw_val.unwrap_or_else(|| {
+  let plan_rem_tokens = u
+    .get("remainingTokens")
+    .or_else(|| u.get("remaining_tokens"))
+    .or_else(|| u.get("tokensRemaining"))
+    .or_else(|| u.get("tokens_remaining"))
+    .or_else(|| u.get("tokenBalance"))
+    .or_else(|| u.get("token_balance"))
+    .and_then(|v| v.as_f64())
+    .filter(|n| n.is_finite() && *n >= 0.0);
+  let mut plan_value = raw_val.unwrap_or_else(|| {
     if state_str == "UNLIMITED" {
       "Tak terbatas".to_string()
     } else if let Some(up) = plan_used_percent {
@@ -277,6 +299,11 @@ fn map_muse_subscription_value(node: &Value) -> Option<(Option<String>, Option<u
       "Kuota tersedia".to_string()
     }
   });
+  if let Some(rem_tok) = plan_rem_tokens {
+    if !plan_value.contains('(') && !plan_value.to_lowercase().contains("token") {
+      plan_value = format!("{plan_value} (Sisa {} token)", format_grouped_u64(rem_tok.round() as u64));
+    }
+  }
 
   let mut plan_subtext = s
     .get("statusSubtitle")
@@ -314,7 +341,10 @@ fn map_muse_subscription_value(node: &Value) -> Option<(Option<String>, Option<u
     .and_then(|v| v.as_f64());
 
   let (extra_label, extra_value, extra_subtext, extra_used_percent) =
-    if topup_val.is_some() || topup_tot.is_some_and(|t| t > 0.0) {
+    if topup_val.is_some()
+      || topup_tot.is_some_and(|t| t > 0.0)
+      || topup_bal.is_some_and(|b| b.is_finite() && b > 0.0)
+    {
       let label = s
         .get("topupRowLabel")
         .or_else(|| s.get("topup_row_label"))
@@ -327,7 +357,30 @@ fn map_muse_subscription_value(node: &Value) -> Option<(Option<String>, Option<u
         .filter(|t| *t > 0.0)
         .zip(topup_bal)
         .map(|(t, b)| (((t - b) / t) * 100.0).round().clamp(0.0, 100.0) as u8);
-      let val = topup_val.or_else(|| used_pct.map(|p| format!("Terpakai {p}%")));
+      let bal_u64 = topup_bal
+        .filter(|b| b.is_finite() && *b >= 0.0)
+        .map(|b| b.round() as u64);
+      let val = match (topup_val, bal_u64) {
+        (Some(tv), Some(b)) => {
+          let low = tv.to_lowercase();
+          if tv.contains('%')
+            && !tv.contains('(')
+            && !low.contains("token")
+            && !tv.contains("口令")
+            && !low.contains("credit")
+          {
+            Some(format!("{tv} (Sisa {} token)", format_grouped_u64(b)))
+          } else {
+            Some(tv)
+          }
+        }
+        (Some(tv), None) => Some(tv),
+        (None, Some(b)) => match used_pct {
+          Some(p) => Some(format!("Terpakai {p}% (Sisa {} token)", format_grouped_u64(b))),
+          None => Some(format!("Sisa {} token", format_grouped_u64(b))),
+        },
+        (None, None) => used_pct.map(|p| format!("Terpakai {p}%")),
+      };
       (Some(label), val, Some("Tidak pernah kedaluwarsa".to_string()), used_pct)
     } else {
       (None, None, None, None)
@@ -1649,6 +1702,7 @@ fn muse_message_done_has_pending_work(payload: &Value) -> bool {
 struct MuseStreamState {
   reply_text: String,
   media: Vec<GroupMediaAttachment>,
+  widget_choices: HashMap<String, Vec<String>>,
   last_emit_at: Instant,
   last_emit_len: usize,
   last_text_at: Instant,
@@ -1660,6 +1714,172 @@ struct MuseStreamState {
   checked_approval_after_done: bool,
   last_activity_code: String,
   settle_deadline: Option<tokio::time::Instant>,
+}
+
+fn extract_choice_labels_from_obj(map: &serde_json::Map<String, Value>) -> Vec<String> {
+  let mut labels: Vec<String> = Vec::new();
+  for key in ["options", "choices", "buttons", "items", "actions", "suggestions"] {
+    if let Some(arr) = map.get(key).and_then(|v| v.as_array()) {
+      for entry in arr {
+        let raw = match entry {
+          Value::String(s) => Some(s.as_str()),
+          Value::Object(o) => o
+            .get("label")
+            .or_else(|| o.get("title"))
+            .or_else(|| o.get("text"))
+            .or_else(|| o.get("name"))
+            .or_else(|| o.get("value"))
+            .and_then(|v| v.as_str()),
+          _ => None,
+        };
+        if let Some(s) = raw.map(str::trim).filter(|s| !s.is_empty() && s.len() <= 160) {
+          let clean = s.replace("||", "/").replace("]]", ")");
+          if !labels.contains(&clean) {
+            labels.push(clean);
+          }
+        }
+      }
+    }
+  }
+  labels
+}
+
+fn collect_muse_widget_choices(
+  val: &Value,
+  out: &mut HashMap<String, Vec<String>>,
+  hint_id: Option<&str>,
+  depth: u8,
+) {
+  if depth > 7 {
+    return;
+  }
+  match val {
+    Value::Object(map) => {
+      let own_id = map
+        .get("widget_id")
+        .or_else(|| map.get("widgetId"))
+        .or_else(|| map.get("id"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+      let effective_id = own_id
+        .filter(|s| s.starts_with("widget-") || map.contains_key("widget_id") || map.contains_key("widgetId"))
+        .or(hint_id);
+      let labels = extract_choice_labels_from_obj(map);
+      if !labels.is_empty() {
+        if let Some(id) = effective_id {
+          out.insert(id.to_string(), labels.clone());
+        } else {
+          let looks_widget_tool = map
+            .get("type")
+            .or_else(|| map.get("name"))
+            .and_then(|v| v.as_str())
+            .is_some_and(|t| {
+              let low = t.to_ascii_lowercase();
+              low.contains("widget")
+                || low.contains("choice")
+                || low.contains("option")
+                || low.contains("poll")
+                || low.contains("select")
+                || low.contains("ask")
+                || low.contains("prompt")
+            });
+          if looks_widget_tool || map.contains_key("options") || map.contains_key("choices") {
+            out.insert("__latest__".to_string(), labels);
+          }
+        }
+      }
+      for (k, v) in map {
+        let child_hint = if k.starts_with("widget-") {
+          Some(k.as_str())
+        } else {
+          effective_id
+        };
+        if let Value::String(s) = v {
+          let st = s.trim();
+          if (st.starts_with('{') || st.starts_with('['))
+            && matches!(
+              k.as_str(),
+              "arguments" | "input" | "spec" | "data" | "props" | "config" | "payload" | "content"
+            )
+          {
+            if let Ok(parsed) = serde_json::from_str::<Value>(st) {
+              collect_muse_widget_choices(&parsed, out, child_hint, depth + 1);
+            }
+          }
+        } else {
+          collect_muse_widget_choices(v, out, child_hint, depth + 1);
+        }
+      }
+    }
+    Value::Array(arr) => {
+      for v in arr {
+        collect_muse_widget_choices(v, out, hint_id, depth + 1);
+      }
+    }
+    _ => {}
+  }
+}
+
+fn resolve_hatch_widgets_in_text(
+  text: &str,
+  widgets: &HashMap<String, Vec<String>>,
+) -> String {
+  if !text.contains("[[hatch_widget:") || widgets.is_empty() {
+    return text.to_string();
+  }
+  let mut out = String::with_capacity(text.len());
+  let mut rest = text;
+  let mut used_latest = false;
+  while let Some(start) = rest.find("[[hatch_widget:") {
+    out.push_str(&rest[..start]);
+    let after_prefix = &rest[start + "[[hatch_widget:".len()..];
+    if let Some(end) = after_prefix.find("]]") {
+      let wid = after_prefix[..end].trim();
+      let resolved = widgets.get(wid).or_else(|| {
+        if !used_latest {
+          used_latest = true;
+          widgets.get("__latest__")
+        } else {
+          None
+        }
+      });
+      if let Some(choices) = resolved.filter(|c| !c.is_empty()) {
+        out.push_str("[[maam_choices:");
+        out.push_str(&choices.join("||"));
+        out.push_str("]]");
+      } else {
+        out.push_str(&rest[start..start + "[[hatch_widget:".len() + end + 2]);
+      }
+      rest = &after_prefix[end + 2..];
+    } else {
+      out.push_str(&rest[start..]);
+      rest = "";
+      break;
+    }
+  }
+  out.push_str(rest);
+  out
+}
+
+fn merge_markdown_media(media: &mut Vec<GroupMediaAttachment>, text: &str) {
+  for item in extract_markdown_media(text) {
+    if !media.iter().any(|existing| existing.url == item.url) {
+      media.push(item);
+    }
+  }
+}
+
+fn finish_muse_reply(state: &mut MuseStreamState) -> ProtocolOutcome<ProtocolReply> {
+  let raw_text = std::mem::take(&mut state.reply_text);
+  let resolved_text = resolve_hatch_widgets_in_text(&raw_text, &state.widget_choices);
+  let mut media = std::mem::take(&mut state.media);
+  merge_markdown_media(&mut media, &resolved_text);
+  ProtocolOutcome::Ok(ProtocolReply {
+    text: resolved_text,
+    media,
+    thread_url: None,
+  })
 }
 
 async fn process_muse_event_line(
@@ -1749,11 +1969,7 @@ async fn process_muse_event_line(
             });
           }
         }
-        return Some(ProtocolOutcome::Ok(ProtocolReply {
-          text: state.reply_text.clone(),
-          media: std::mem::take(&mut state.media),
-          thread_url: None,
-        }));
+        return Some(finish_muse_reply(state));
       }
       if is_muse_tool_or_work_activity(&code) && code != "waiting_for_subagents" {
         state.settle_deadline = None;
@@ -1761,6 +1977,7 @@ async fn process_muse_event_line(
       None
     }
     "delta.message_done" => {
+      collect_muse_widget_choices(payload, &mut state.widget_choices, None, 0);
       let mut msg_text = String::new();
       let mut extra_links: Vec<String> = Vec::new();
       if let Some(msgs) = payload
@@ -1790,30 +2007,71 @@ async fn process_muse_event_line(
                     .and_then(|v| v.as_str())
                     .unwrap_or("")
                     .to_ascii_lowercase();
-                  let url_low = url.to_ascii_lowercase();
-                  let is_media_ext = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".mov", ".webm"]
-                    .iter()
-                    .any(|ext| url_low.split(['?', '#']).next().unwrap_or("").ends_with(ext));
-                  let is_media = ptype == "image"
-                    || ptype == "video"
-                    || p.get("image_url").is_some()
+                  let mime_type = p
+                    .get("mimeType")
+                    .or_else(|| p.get("mime_type"))
+                    .or_else(|| p.get("contentType"))
+                    .or_else(|| p.get("content_type"))
+                    .and_then(|v| v.as_str())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(ToString::to_string);
+                  let raw_name = p
+                    .get("filename")
+                    .or_else(|| p.get("fileName"))
+                    .or_else(|| p.get("name"))
+                    .or_else(|| p.get("title"))
+                    .or_else(|| p.get("label"))
+                    .and_then(|v| v.as_str())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty() && *s != url);
+                  let detected = classify_media_kind(
+                    mime_type.as_deref(),
+                    raw_name.unwrap_or(url),
+                  );
+                  let kind = if detected != "file" {
+                    detected
+                  } else if ptype == "image" || p.get("image_url").is_some() {
+                    "image"
+                  } else if ptype == "video" {
+                    "video"
+                  } else if ptype == "audio" {
+                    "audio"
+                  } else {
+                    "file"
+                  };
+                  let is_media = kind != "file"
+                    || ptype == "file"
+                    || ptype == "document"
+                    || ptype == "attachment"
                     || url.contains("/fs/raw/")
-                    || is_media_ext;
+                    || is_downloadable_file_ext(raw_name.unwrap_or(url));
                   if is_media {
-                    let kind = if ptype == "video" { "video" } else { "image" };
-                    let final_url = if kind == "image" {
-                      fetch_media_as_data_url(client, cookie_header, url, "image/png", 4 * 1024 * 1024)
-                        .await
-                        .unwrap_or_else(|| url.to_string())
-                    } else {
-                      url.to_string()
+                    let (fallback_mime, max_bytes) = match kind {
+                      "image" => (mime_type.as_deref().unwrap_or("image/png"), 4 * 1024 * 1024),
+                      "audio" => (mime_type.as_deref().unwrap_or("audio/mpeg"), 6 * 1024 * 1024),
+                      "video" => (mime_type.as_deref().unwrap_or("video/mp4"), 8 * 1024 * 1024),
+                      _ => (
+                        mime_type.as_deref().unwrap_or("application/octet-stream"),
+                        4 * 1024 * 1024,
+                      ),
                     };
+                    let final_url = fetch_media_as_data_url(
+                      client,
+                      cookie_header,
+                      url,
+                      fallback_mime,
+                      max_bytes,
+                    )
+                    .await
+                    .unwrap_or_else(|| url.to_string());
+                    let resolved_name = infer_media_filename(url, raw_name);
                     if !state.media.iter().any(|existing| existing.url == final_url) {
                       state.media.push(GroupMediaAttachment {
                         kind: kind.to_string(),
                         url: final_url,
-                        mime_type: None,
-                        name: None,
+                        mime_type,
+                        name: resolved_name,
                       });
                     }
                   } else if (url.starts_with("http://") || url.starts_with("https://"))
@@ -1905,6 +2163,7 @@ async fn process_muse_event_line(
       None
     }
     _ => {
+      collect_muse_widget_choices(payload, &mut state.widget_choices, None, 0);
       let ev_low = ev_name.to_ascii_lowercase();
       if ev_low.starts_with("tool.")
         || ev_low.contains("tool_call")
@@ -2000,6 +2259,7 @@ async fn stream_muse_reply(
   let mut state = MuseStreamState {
     reply_text: String::new(),
     media: Vec::new(),
+    widget_choices: HashMap::new(),
     last_emit_at: Instant::now(),
     last_emit_len: 0,
     last_text_at: Instant::now(),
@@ -2044,11 +2304,7 @@ async fn stream_muse_reply(
           }
         }
         if !state.reply_text.trim().is_empty() || !state.media.is_empty() {
-          return ProtocolOutcome::Ok(ProtocolReply {
-            text: state.reply_text,
-            media: state.media,
-            thread_url: None,
-          });
+          return finish_muse_reply(&mut state);
         }
         state.settle_deadline = None;
       }
@@ -2093,11 +2349,7 @@ async fn stream_muse_reply(
               }
             }
             if !state.reply_text.trim().is_empty() || !state.media.is_empty() {
-              return ProtocolOutcome::Ok(ProtocolReply {
-                text: state.reply_text,
-                media: state.media,
-                thread_url: None,
-              });
+              return finish_muse_reply(&mut state);
             }
             state.settle_deadline = None;
           }
@@ -2159,11 +2411,7 @@ async fn stream_muse_reply(
   }
 
   if !state.reply_text.trim().is_empty() || !state.media.is_empty() {
-    ProtocolOutcome::Ok(ProtocolReply {
-      text: state.reply_text,
-      media: state.media,
-      thread_url: None,
-    })
+    finish_muse_reply(&mut state)
   } else {
     ProtocolOutcome::FallbackWebView("Muse Noise belum menerima balasan lengkap, beralih ke WebView".to_string())
   }
@@ -2362,11 +2610,30 @@ mod tests {
     assert_eq!(detail.plan_label, "Plus");
     assert_eq!(detail.plan_used_percent, Some(42));
     assert_eq!(detail.extra_label.as_deref(), Some("Kuota tambahan"));
-    assert_eq!(detail.extra_value.as_deref(), Some("Terpakai 70%"));
+    assert_eq!(detail.extra_value.as_deref(), Some("Terpakai 70% (Sisa 30 token)"));
     assert_eq!(detail.extra_used_percent, Some(70));
     assert_eq!(
       extract_muse_sub_action_id_from_script("createServerReference)(\"40e0249eeae158685b6a8d0c3b203f53dd4f2c7d63\",\"x\",\"fetchSubscriptionAction\")").as_deref(),
       Some("40e0249eeae158685b6a8d0c3b203f53dd4f2c7d63")
     );
+  }
+
+  #[test]
+  fn resolve_hatch_widgets_extracts_choices_and_preserves_unknown() {
+    let payload = serde_json::json!({
+      "widgets": {
+        "widget-123": {
+          "options": [{"label": "Opsi A"}, {"label": "Opsi B"}]
+        }
+      }
+    });
+    let mut map = HashMap::new();
+    collect_muse_widget_choices(&payload, &mut map, None, 0);
+    let out = resolve_hatch_widgets_in_text(
+      "Pilih:\n[[hatch_widget:widget-123]]\n[[hatch_widget:widget-999]]",
+      &map,
+    );
+    assert!(out.contains("[[maam_choices:Opsi A||Opsi B]]"));
+    assert!(out.contains("[[hatch_widget:widget-999]]"));
   }
 }
