@@ -789,6 +789,7 @@ const CUSTOM_SITE_PRESETS: Array<{ name: string; shortName: string; entryUrl: st
   { name: "ChatGPT", shortName: "GPT", entryUrl: "https://chatgpt.com/", allowedHosts: "auth.openai.com, openai.com" },
   { name: "Claude", shortName: "Claude", entryUrl: "https://claude.ai/", allowedHosts: "accounts.google.com" },
   { name: "Gemini", shortName: "Gemini", entryUrl: "https://gemini.google.com/", allowedHosts: "accounts.google.com" },
+  { name: "Today AI", shortName: "Today", entryUrl: "https://today.ai/", allowedHosts: "app.today.ai, accounts.google.com" },
   { name: "DeepSeek", shortName: "DS", entryUrl: "https://chat.deepseek.com/", allowedHosts: "" },
   { name: "Kimi", shortName: "Kimi", entryUrl: "https://kimi.moonshot.cn/", allowedHosts: "kimi.com" },
   { name: "Grok", shortName: "Grok", entryUrl: "https://grok.com/", allowedHosts: "x.ai, accounts.x.ai" },
@@ -3799,7 +3800,14 @@ function renderProviderLogo(provider: ProviderInfo, extraClass = ""): string {
     return `<img src="${cfg.src}" alt="${escapeHtml(provider.shortName)}" class="${cls}" width="20" height="20" draggable="false" />`;
   }
   const initial = Array.from(provider.shortName.trim())[0]?.toUpperCase() || "A";
-  const color = provider.isCustom ? customProviderBadgeColor(provider.id) : "";
+  const color =
+    provider.id === "gemini"
+      ? "#1558d6"
+      : provider.id === "today"
+        ? "#0f766e"
+        : provider.isCustom
+          ? customProviderBadgeColor(provider.id)
+          : "";
   const styleAttr = color ? ` style="background:${color};color:#fff"` : "";
   return `<span class="group-provider-tag ${escapeHtml(extraClass)}"${styleAttr}>${escapeHtml(initial)}</span>`;
 }

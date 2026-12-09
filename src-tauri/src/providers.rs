@@ -27,6 +27,14 @@ impl ProviderId {
     Self("dot".to_string())
   }
 
+  pub fn gemini() -> Self {
+    Self("gemini".to_string())
+  }
+
+  pub fn today() -> Self {
+    Self("today".to_string())
+  }
+
   pub fn api() -> Self {
     Self("api".to_string())
   }
@@ -59,6 +67,14 @@ impl ProviderId {
     self.0 == "dot"
   }
 
+  pub fn is_gemini(&self) -> bool {
+    self.0 == "gemini"
+  }
+
+  pub fn is_today(&self) -> bool {
+    self.0 == "today"
+  }
+
   pub fn is_api(&self) -> bool {
     self.0 == "api"
   }
@@ -73,7 +89,13 @@ impl ProviderId {
   }
 
   pub fn is_builtin(&self) -> bool {
-    self.is_muse() || self.is_hark() || self.is_cue() || self.is_xiaodou() || self.is_dot()
+    self.is_muse()
+      || self.is_hark()
+      || self.is_cue()
+      || self.is_xiaodou()
+      || self.is_dot()
+      || self.is_gemini()
+      || self.is_today()
   }
 
   pub fn is_custom(&self) -> bool {
@@ -87,6 +109,8 @@ impl ProviderId {
       || clean == "cue"
       || clean == "xiaodou"
       || clean == "dot"
+      || clean == "gemini"
+      || clean == "today"
       || clean == "api"
       || clean == "cli"
     {
@@ -292,6 +316,56 @@ pub fn builtin_provider_specs() -> Vec<ProviderSpec> {
         "cdn.oaistatic.com".to_string(),
         "appleid.apple.com".to_string(),
         "idmsa.apple.com".to_string(),
+      ],
+    },
+    ProviderSpec {
+      info: ProviderInfo {
+        id: ProviderId::gemini(),
+        name: "Gemini · Google".to_string(),
+        short_name: "Gemini".to_string(),
+        enabled: true,
+        status_text: "Aktif".to_string(),
+        entry_url: "https://gemini.google.com/".to_string(),
+        homepage_url: "https://gemini.google.com/".to_string(),
+        callback_origins: vec![
+          "https://gemini.google.com".to_string(),
+        ],
+        verified_methods: vec!["google".to_string(), "email".to_string(), "cookie".to_string()],
+        is_custom: false,
+      },
+      allowed_hosts: vec![
+        "gemini.google.com".to_string(),
+        "google.com".to_string(),
+        "accounts.google.com".to_string(),
+        "apis.google.com".to_string(),
+        "googleusercontent.com".to_string(),
+        "gstatic.com".to_string(),
+        "aistudio.google.com".to_string(),
+        "*".to_string(),
+      ],
+    },
+    ProviderSpec {
+      info: ProviderInfo {
+        id: ProviderId::today(),
+        name: "Today AI".to_string(),
+        short_name: "Today".to_string(),
+        enabled: true,
+        status_text: "Aktif".to_string(),
+        entry_url: "https://today.ai/".to_string(),
+        homepage_url: "https://today.ai/".to_string(),
+        callback_origins: vec![
+          "https://today.ai".to_string(),
+          "https://app.today.ai".to_string(),
+        ],
+        verified_methods: vec!["email".to_string(), "google".to_string(), "cookie".to_string()],
+        is_custom: false,
+      },
+      allowed_hosts: vec![
+        "today.ai".to_string(),
+        "app.today.ai".to_string(),
+        "accounts.google.com".to_string(),
+        "appleid.apple.com".to_string(),
+        "*".to_string(),
       ],
     },
   ]

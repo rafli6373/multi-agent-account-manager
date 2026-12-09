@@ -651,6 +651,16 @@ body,
   color: #1677ff;
 }
 
+.avatar.gemini {
+  background: #e8f0fe;
+  color: #1558d6;
+}
+
+.avatar.today {
+  background: #e6f7f5;
+  color: #0f766e;
+}
+
 .avatar.pending-identity {
   background: #f1f5f9;
   color: #64748b;
@@ -3048,6 +3058,16 @@ body,
 :root[data-theme="dark"] .avatar.xiaodou {
   background: rgba(22, 119, 255, 0.22);
   color: #69b1ff;
+}
+
+:root[data-theme="dark"] .avatar.gemini {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .avatar.today {
+  background: rgba(20, 184, 166, 0.22);
+  color: #5eead4;
 }
 
 .cue-stage-card {
