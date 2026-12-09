@@ -9267,6 +9267,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
 
   const workflowMode: GroupWorkflowMode = activeGroup.workflowMode ?? "parallel";
   const maxRelayHops = activeGroup.maxRelayHops ?? 2;
+  const syncPeerMemory = activeGroup.syncPeerMemory ?? true;
   const draftVal = groupDrafts[activeGroup.id] ?? "";
   const selectedTargets = (groupTargets[activeGroup.id] ?? []).filter((t) =>
     activeGroup.members.some((m) => sameAccountKey(m, t))
@@ -9924,6 +9925,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                 <button class="workflow-mode-btn ${workflowMode === "review" ? "active" : ""}" data-workflow-mode="review" type="button">${tHtml("Tinjauan")}</button>
                 <button class="workflow-mode-btn ${workflowMode === "a2a_relay" ? "active" : ""}" data-workflow-mode="a2a_relay" type="button">${tHtml("Estafet")}</button>
               </div>
+              <button id="group-sync-peer-btn" class="wx-toolbar-chip sync-peer-toggle ${syncPeerMemory ? "active" : ""}" type="button" aria-pressed="${syncPeerMemory ? "true" : "false"}" title="${tHtml("Bagikan balasan terbaru antar anggota AI agar saling nyambung")}">${tHtml("Sinkron AI")}</button>
               ${
                 workflowMode === "a2a_relay"
                   ? `<div class="workflow-hops-group compact">
@@ -9973,6 +9975,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
             <button class="workflow-mode-btn ${workflowMode === "review" ? "active" : ""}" data-workflow-mode="review" type="button">${tHtml("Tinjauan")}</button>
             <button class="workflow-mode-btn ${workflowMode === "a2a_relay" ? "active" : ""}" data-workflow-mode="a2a_relay" type="button">${tHtml("Estafet A2A")}</button>
           </div>
+          <button id="group-sync-peer-btn" class="workflow-mode-btn sync-peer-toggle ${syncPeerMemory ? "active" : ""}" type="button" aria-pressed="${syncPeerMemory ? "true" : "false"}" title="${tHtml("Bagikan balasan terbaru antar anggota AI agar saling nyambung")}">${tHtml("Sinkron AI")}</button>
           ${workflowMode === "a2a_relay" ? `
             <div class="workflow-hops-group">
               <span class="workflow-label">${tHtml("Batas lompatan")}</span>
@@ -11520,7 +11523,21 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         groupId: activeGroup.id,
         workflowMode: mode,
         maxRelayHops: activeGroup.maxRelayHops ?? 2,
+        syncPeerMemory: activeGroup.syncPeerMemory ?? true,
       });
+    });
+  });
+
+  document.querySelector<HTMLButtonElement>("#group-sync-peer-btn")?.addEventListener("click", async () => {
+    if (modal.kind !== "none" || !state.activeGroupId) return;
+    const activeGroup = state.groupChats.find((g) => g.id === state.activeGroupId);
+    if (!activeGroup) return;
+    const nextSync = !(activeGroup.syncPeerMemory ?? true);
+    await callCommand("update_group_workflow", {
+      groupId: activeGroup.id,
+      workflowMode: activeGroup.workflowMode ?? "parallel",
+      maxRelayHops: activeGroup.maxRelayHops ?? 2,
+      syncPeerMemory: nextSync,
     });
   });
 
@@ -11536,6 +11553,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         groupId: activeGroup.id,
         workflowMode: activeGroup.workflowMode ?? "a2a_relay",
         maxRelayHops: hops,
+        syncPeerMemory: activeGroup.syncPeerMemory ?? true,
       });
     });
   });
@@ -15945,6 +15963,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
                   groupId: newGroupId,
                   workflowMode: preset.workflowMode,
                   maxRelayHops: 2,
+                  syncPeerMemory: true,
                 });
               }
             }

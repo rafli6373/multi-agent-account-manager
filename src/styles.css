@@ -1092,6 +1092,51 @@ body,
   color: #e0f2fe;
 }
 
+.sync-peer-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.sync-peer-toggle::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.4;
+}
+
+.sync-peer-toggle.active {
+  background: #e6f4ea;
+  border-color: #1e8e3e;
+  color: #137333;
+  font-weight: 600;
+}
+
+.sync-peer-toggle.active::before {
+  background: #1e8e3e;
+  opacity: 1;
+}
+
+.sync-peer-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+:root[data-theme="dark"] .sync-peer-toggle.active {
+  background: #123524;
+  border-color: #34d399;
+  color: #86efac;
+}
+
+:root[data-theme="dark"] .sync-peer-toggle.active::before {
+  background: #34d399;
+}
+
 .shortcut-pill {
   display: inline-flex;
   align-items: center;

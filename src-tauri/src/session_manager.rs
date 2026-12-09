@@ -20687,6 +20687,7 @@ impl SessionManager {
         member_roles: Vec::new(),
         workflow_mode: GroupWorkflowMode::Parallel,
         max_relay_hops: 2,
+        sync_peer_memory: true,
         thread_bindings: Vec::new(),
         avatar_data_url: clean_avatar,
         active_topic_id: None,
@@ -21108,6 +21109,7 @@ impl SessionManager {
     group_id: String,
     workflow_mode: GroupWorkflowMode,
     max_relay_hops: u8,
+    sync_peer_memory: Option<bool>,
   ) -> Result<ManagerSnapshot, String> {
     let clamped_hops = max_relay_hops.clamp(1, 3);
     let mut locked = self.inner.lock().await;
@@ -21119,12 +21121,17 @@ impl SessionManager {
       .ok_or_else(|| "Obrolan grup terkait tidak ditemukan".to_string())?;
     let prev_mode = locked.store.group_chats[idx].workflow_mode;
     let prev_hops = locked.store.group_chats[idx].max_relay_hops;
+    let prev_sync = locked.store.group_chats[idx].sync_peer_memory;
     locked.store.group_chats[idx].workflow_mode = workflow_mode;
     locked.store.group_chats[idx].max_relay_hops = clamped_hops;
+    if let Some(sync_val) = sync_peer_memory {
+      locked.store.group_chats[idx].sync_peer_memory = sync_val;
+    }
 
     if let Err(err) = save_store_atomic(&locked.store_path, &locked.store) {
       locked.store.group_chats[idx].workflow_mode = prev_mode;
       locked.store.group_chats[idx].max_relay_hops = prev_hops;
+      locked.store.group_chats[idx].sync_peer_memory = prev_sync;
       return Err(err);
     }
 
@@ -22916,7 +22923,24 @@ impl SessionManager {
         return None;
       }
     }
-    Some(s.chars().take(240).collect())
+    let mut cleaned = String::with_capacity(s.len());
+    let mut rest = s.as_str();
+    while let Some(pos) = rest.find("[[hatch_widget:").or_else(|| rest.find("[[maam_choices:")) {
+      cleaned.push_str(&rest[..pos]);
+      let after = &rest[pos + 2..];
+      if let Some(end) = after.find("]]") {
+        rest = &after[end + 2..];
+      } else {
+        rest = "";
+        break;
+      }
+    }
+    cleaned.push_str(rest);
+    let trimmed_clean = cleaned.trim();
+    if trimmed_clean.is_empty() {
+      return None;
+    }
+    Some(trimmed_clean.chars().take(480).collect())
   }
 
   #[allow(clippy::too_many_arguments)]
@@ -23190,6 +23214,17 @@ impl SessionManager {
       skill_lines
     };
 
+    let mut cutoff = group
+      .messages
+      .iter()
+      .position(|m| m.id == msg_id)
+      .unwrap_or(group.messages.len());
+    if group.workflow_mode == GroupWorkflowMode::Review && stage_clean.is_some() {
+      if let Some(user_pos) = group.messages.iter().position(|m| m.id == user_msg_id) {
+        cutoff = cutoff.min(user_pos);
+      }
+    }
+
     let is_webview_parallel = !member_key.provider_id.is_external()
       && group.workflow_mode == GroupWorkflowMode::Parallel
       && stage_clean.is_none();
@@ -23235,7 +23270,88 @@ impl SessionManager {
         }
       }
 
-      if sys_sections.is_empty() {
+      let mut peer_lines: Vec<String> = Vec::new();
+      if group.sync_peer_memory {
+        let mut has_unseen_peer_or_user = false;
+        let mut total_chars = 0usize;
+        let mut collected: Vec<String> = Vec::new();
+        for m in group.messages[..cutoff].iter().rev() {
+          if m.id == user_msg_id || m.status != GroupReplyStatus::Done || m.content.trim().is_empty() {
+            continue;
+          }
+          let line_opt = if m.role == "user" {
+            let targeted_other = !m.targets.is_empty() && !m.targets.contains(member_key);
+            if targeted_other {
+              has_unseen_peer_or_user = true;
+            }
+            let q = Self::strip_routing_mentions(&m.content, &member_pairs);
+            let snip: String = q.trim().chars().take(260).collect();
+            if snip.is_empty() {
+              None
+            } else {
+              Some(match lang {
+                "id" => format!("- Pengguna: {snip}"),
+                "en" => format!("- User: {snip}"),
+                _ => format!("- 提问: {snip}"),
+              })
+            }
+          } else {
+            if m.sender.as_ref() == Some(member_key) {
+              continue;
+            }
+            let Some(snip) = Self::sanitize_history_assistant_text(&m.content) else {
+              continue;
+            };
+            has_unseen_peer_or_user = true;
+            let raw_speaker = m
+              .sender
+              .as_ref()
+              .and_then(|sk| Self::resolve_member_alias_locked(&locked, sk))
+              .unwrap_or_else(|| m.sender_name.clone());
+            let label = match lang {
+              "id" => {
+                if is_hark || raw_speaker.contains('@') {
+                  "Referensi".to_string()
+                } else {
+                  format!("Referensi ({raw_speaker})")
+                }
+              }
+              "en" => {
+                if is_hark || raw_speaker.contains('@') {
+                  "Reference".to_string()
+                } else {
+                  format!("Reference ({raw_speaker})")
+                }
+              }
+              _ => {
+                if is_hark || raw_speaker.contains('@') {
+                  "已知参考".to_string()
+                } else {
+                  format!("参考（{raw_speaker}）")
+                }
+              }
+            };
+            Some(format!("- {label}: {snip}"))
+          };
+          if let Some(line) = line_opt {
+            let line_chars = line.chars().count();
+            if total_chars + line_chars > 4200 && !collected.is_empty() {
+              break;
+            }
+            total_chars += line_chars;
+            collected.push(line);
+            if collected.len() >= 12 {
+              break;
+            }
+          }
+        }
+        if has_unseen_peer_or_user {
+          collected.reverse();
+          peer_lines = collected;
+        }
+      }
+
+      if sys_sections.is_empty() && peer_lines.is_empty() {
         return Some((
           String::new(),
           clean_question.clone(),
@@ -23245,7 +23361,27 @@ impl SessionManager {
       }
 
       let system_section = sys_sections.join("\n\n");
-      let user_section = match lang {
+      let mut user_parts: Vec<String> = Vec::new();
+      if !peer_lines.is_empty() {
+        user_parts.push(match lang {
+          "id" => format!(
+            "{}\n{}",
+            if is_hark { "Referensi terbaru:" } else { "Ringkasan obrolan anggota lain di grup:" },
+            peer_lines.join("\n")
+          ),
+          "en" => format!(
+            "{}\n{}",
+            if is_hark { "Recent reference:" } else { "Recent replies from other members in this group:" },
+            peer_lines.join("\n")
+          ),
+          _ => format!(
+            "{}\n{}",
+            if is_hark { "近期参考：" } else { "群内近期发言参考：" },
+            peer_lines.join("\n")
+          ),
+        });
+      }
+      user_parts.push(match lang {
         "id" => format!(
           "Pertanyaan (jawab dalam bahasa yang sama dengan pertanyaan pengguna):\n{clean_question}"
         ),
@@ -23259,29 +23395,32 @@ impl SessionManager {
             format!("问题（请使用与提问相同的语言回答）：\n{clean_question}")
           }
         }
+      });
+      let user_section = user_parts.join("\n\n");
+      let full_prompt = if system_section.is_empty() {
+        user_section.clone()
+      } else {
+        format!("{system_section}\n\n{user_section}")
       };
-      let full_prompt = format!("{system_section}\n\n{user_section}");
       return Some((system_section, user_section, full_prompt, fingerprint));
     }
 
-    let mut cutoff = group
-      .messages
-      .iter()
-      .position(|m| m.id == msg_id)
-      .unwrap_or(group.messages.len());
-    if group.workflow_mode == GroupWorkflowMode::Review && stage_clean.is_some() {
-      if let Some(user_pos) = group.messages.iter().position(|m| m.id == user_msg_id) {
-        cutoff = cutoff.min(user_pos);
-      }
-    }
+    let history_limit = if group.sync_peer_memory { 12usize } else { 6usize };
     let history_lines = group.messages[..cutoff]
       .iter()
       .rev()
       .filter(|m| m.id != user_msg_id && m.status == GroupReplyStatus::Done && !m.content.trim().is_empty())
+      .filter(|m| {
+        if group.sync_peer_memory || m.role == "user" || stage_clean.is_some() {
+          true
+        } else {
+          m.sender.as_ref() == Some(member_key)
+        }
+      })
       .filter_map(|m| {
         if m.role == "user" {
           let q = Self::strip_routing_mentions(&m.content, &member_pairs);
-          let snip: String = q.trim().chars().take(200).collect();
+          let snip: String = q.trim().chars().take(260).collect();
           if snip.is_empty() {
             None
           } else {
@@ -23324,7 +23463,7 @@ impl SessionManager {
           Some(format!("- {label}: {snip}"))
         }
       })
-      .take(6)
+      .take(history_limit)
       .collect::<Vec<_>>()
       .into_iter()
       .rev()
@@ -25886,6 +26025,7 @@ mod tests {
       }],
       workflow_mode: GroupWorkflowMode::Parallel,
       max_relay_hops: 2,
+      sync_peer_memory: false,
       thread_bindings: Vec::new(),
       avatar_data_url: None,
       active_topic_id: None,
@@ -26103,6 +26243,17 @@ mod tests {
     assert!(p5_muse.contains("- 参考（资深架构-大明）: 建议保持上限 2 并发以控制内存"));
     assert!(p5_muse.contains("- 参考（离职成员-旧名）: 历史保留正文内容"));
 
+    mgr
+      .update_group_workflow(group_id.clone(), GroupWorkflowMode::Parallel, 2, Some(true))
+      .await
+      .unwrap();
+    let (_, _, p6_sync, _) = mgr
+      .build_turn_prompt_for_member(&group_id, &k2, 11, "msg-a-2", "msg-u-1", "继续确认", None, 0)
+      .await
+      .unwrap();
+    assert!(p6_sync.contains("建议保持上限 2 并发以控制内存"));
+    assert!(p6_sync.contains("继续确认"));
+
     let _ = std::fs::remove_dir_all(&temp_dir);
   }
 
@@ -26190,6 +26341,7 @@ mod tests {
         member_roles: vec![],
         workflow_mode: GroupWorkflowMode::A2aRelay,
         max_relay_hops: 2,
+        sync_peer_memory: true,
         thread_bindings: vec![GroupThreadBinding {
           member: k3.clone(),
           thread_url: "https://muse.ai/c/bound-1".to_string(),
@@ -26211,11 +26363,12 @@ mod tests {
     assert!(full.contains("ClaudeCLI"));
 
     let wf_snap = mgr
-      .update_group_workflow("g-hybrid-1".to_string(), GroupWorkflowMode::Review, 3)
+      .update_group_workflow("g-hybrid-1".to_string(), GroupWorkflowMode::Review, 3, Some(true))
       .await
       .unwrap();
     assert_eq!(wf_snap.group_chats[0].workflow_mode, GroupWorkflowMode::Review);
     assert_eq!(wf_snap.group_chats[0].max_relay_hops, 3);
+    assert!(wf_snap.group_chats[0].sync_peer_memory);
 
     let reset_snap = mgr
       .reset_group_thread_binding("g-hybrid-1".to_string(), k3.clone())
@@ -26354,6 +26507,7 @@ mod tests {
       member_roles: Vec::new(),
       workflow_mode: GroupWorkflowMode::Parallel,
       max_relay_hops: 2,
+      sync_peer_memory: true,
       thread_bindings: Vec::new(),
       avatar_data_url: None,
       active_topic_id: None,
@@ -26483,6 +26637,7 @@ mod tests {
       member_roles: Vec::new(),
       workflow_mode: GroupWorkflowMode::Parallel,
       max_relay_hops: 2,
+      sync_peer_memory: true,
       thread_bindings: Vec::new(),
       avatar_data_url: None,
       active_topic_id: None,
@@ -26613,6 +26768,7 @@ mod tests {
         member_roles: vec![],
         workflow_mode: GroupWorkflowMode::Parallel,
         max_relay_hops: 2,
+        sync_peer_memory: true,
         thread_bindings: vec![],
         avatar_data_url: None,
         active_topic_id: None,

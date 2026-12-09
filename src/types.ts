@@ -322,6 +322,7 @@ export interface GroupChatRecord {
   memberRoles: GroupMemberRole[];
   workflowMode?: GroupWorkflowMode;
   maxRelayHops?: number;
+  syncPeerMemory?: boolean;
   threadBindings?: GroupThreadBinding[];
   avatarDataUrl?: string | null;
   activeTopicId?: string | null;

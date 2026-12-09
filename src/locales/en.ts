@@ -1054,4 +1054,6 @@ export const english: Record<string, string> = {
   "Tutup pratinjau": "Close preview",
   "Widget interaktif Muse": "Muse interactive widget",
   "Buka di Muse": "Open in Muse",
+  "Sinkron AI": "AI Sync",
+  "Bagikan balasan terbaru antar anggota AI agar saling nyambung": "Share recent replies across AI members so everyone stays in sync",
 };

@@ -1054,4 +1054,6 @@ export const chinese: Record<string, string> = {
   "Tutup pratinjau": "关闭预览",
   "Widget interaktif Muse": "Muse 交互组件",
   "Buka di Muse": "在 Muse 中打开",
+  "Sinkron AI": "AI 同步",
+  "Bagikan balasan terbaru antar anggota AI agar saling nyambung": "在群成员间共享近期回复，让各位 AI 保持上下文同步",
 };

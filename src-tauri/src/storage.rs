@@ -540,6 +540,8 @@ pub struct GroupChatRecord {
   pub workflow_mode: GroupWorkflowMode,
   #[serde(default = "default_relay_hops")]
   pub max_relay_hops: u8,
+  #[serde(default = "default_true")]
+  pub sync_peer_memory: bool,
   #[serde(default)]
   pub thread_bindings: Vec<GroupThreadBinding>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1671,6 +1673,11 @@ fn migrate_from_value(root: Value) -> Result<(AccountsStoreFile, bool), String> 
         .and_then(|v| v.as_u64())
         .map(|n| n.clamp(1, 3) as u8)
         .unwrap_or_else(default_relay_hops);
+      let sync_peer_memory = item_obj
+        .get("syncPeerMemory")
+        .or_else(|| item_obj.get("sync_peer_memory"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
 
       let mut thread_bindings = Vec::new();
       if let Some(tb_arr) = item_obj
@@ -1785,6 +1792,7 @@ fn migrate_from_value(root: Value) -> Result<(AccountsStoreFile, bool), String> 
         member_roles,
         workflow_mode,
         max_relay_hops,
+        sync_peer_memory,
         thread_bindings,
         avatar_data_url,
         active_topic_id,
