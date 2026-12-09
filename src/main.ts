@@ -10508,6 +10508,9 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     mobileGroupToolsOpen = false;
     groupSearchOpen = false;
     groupSearchQuery = "";
+    groupComparePickerOpen = false;
+    groupTargetPopoverOpen = false;
+    groupTopicsOpen = false;
     mobileGroupListOpen = true;
     render();
   });
@@ -16219,6 +16222,128 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  const canDismissActiveModal = (): boolean =>
+    modal.kind !== "none" &&
+    !(modal.kind === "add" && modal.saving) &&
+    !(modal.kind === "rename" && modal.saving) &&
+    !(modal.kind === "group" && modal.saving) &&
+    !(modal.kind === "group-knowledge" && modal.saving) &&
+    !(modal.kind === "external-agents" && modal.saving) &&
+    !(modal.kind === "custom-provider" && modal.saving) &&
+    !(modal.kind === "prompt-templates" && modal.saving) &&
+    !(modal.kind === "settings" && modal.saving) &&
+    !(
+      modal.kind === "sync" &&
+      (modal.lanShareBusy ||
+        modal.lanPullBusy ||
+        modal.lanScanBusy ||
+        modal.webdavAutoSaving ||
+        modal.fileExportBusy ||
+        modal.fileImportBusy)
+    ) &&
+    !(modal.kind === "update" && updateState.installing);
+
+  // Tangani tombol dan gestur Back Android agar kembali bertahap ke beranda sebelum keluar aplikasi.
+  const handleAndroidBackNavigation = (): boolean => {
+    if (!snapshot) return false;
+    if (modal.kind !== "none") {
+      if (modal.kind === "cue-auth") {
+        if (directSearchOpen) {
+          directSearchOpen = false;
+          directSearchQuery = "";
+          rerenderPreservingScroll();
+          return true;
+        }
+        if (directTopicsOpen) {
+          directTopicsOpen = false;
+          rerenderPreservingScroll();
+          return true;
+        }
+        if (cueRoleComposerOpen) {
+          cueRoleComposerOpen = false;
+          rerenderPreservingScroll();
+          return true;
+        }
+      }
+      if (canDismissActiveModal()) {
+        void setModal({ kind: "none" });
+      }
+      return true;
+    }
+
+    const isMobile = isMobilePlatform(snapshot.platform);
+    const inMobileGroupStage =
+      isMobile &&
+      viewMode === "groups" &&
+      !mobileGroupListOpen &&
+      Boolean(
+        snapshot.activeGroupId &&
+          snapshot.groupChats.some((g) => g.id === snapshot!.activeGroupId)
+      );
+
+    if (inMobileGroupStage) {
+      const mentionMenu = document.querySelector<HTMLElement>("#group-mention-menu");
+      if (mentionMenu && !mentionMenu.hidden) {
+        mentionMenu.hidden = true;
+        return true;
+      }
+      const slashMenu = document.querySelector<HTMLElement>("#group-slash-menu");
+      if (slashMenu && !slashMenu.hidden) {
+        slashMenu.hidden = true;
+        return true;
+      }
+      if (groupComparePickerOpen || groupTargetPopoverOpen || groupTopicsOpen) {
+        groupComparePickerOpen = false;
+        groupTargetPopoverOpen = false;
+        groupTopicsOpen = false;
+        rerenderPreservingScroll();
+        return true;
+      }
+      if (groupSearchOpen) {
+        groupSearchOpen = false;
+        groupSearchQuery = "";
+        rerenderPreservingScroll();
+        return true;
+      }
+      if (mobileGroupToolsOpen) {
+        mobileGroupToolsOpen = false;
+        rerenderPreservingScroll();
+        return true;
+      }
+      mobileGroupListOpen = true;
+      render();
+      return true;
+    }
+
+    if (isMobile) {
+      if (mobileQuickMenuOpen) {
+        mobileQuickMenuOpen = false;
+        rerenderPreservingScroll();
+        return true;
+      }
+      if (mobileTab === "messages" && mobileMessagesQuery.trim()) {
+        mobileMessagesQuery = "";
+        render();
+        return true;
+      }
+      if (mobileTab === "contacts" && mobileContactQuery.trim()) {
+        mobileContactQuery = "";
+        render();
+        return true;
+      }
+      if (mobileTab !== "messages") {
+        mobileTab = "messages";
+        render();
+        return true;
+      }
+    }
+
+    return false;
+  };
+
+  (window as Window & { __maamHandleAndroidBack?: () => boolean }).__maamHandleAndroidBack =
+    handleAndroidBackNavigation;
+
   window.addEventListener("keydown", async (ev) => {
     if (
       (ev.key === "Enter" || ev.key === " ") &&
@@ -16264,27 +16389,7 @@ async function bootstrap(): Promise<void> {
       }
     }
     if (modal.kind !== "none") {
-      if (
-        ev.key === "Escape" &&
-        !(modal.kind === "add" && modal.saving) &&
-        !(modal.kind === "rename" && modal.saving) &&
-        !(modal.kind === "group" && modal.saving) &&
-        !(modal.kind === "group-knowledge" && modal.saving) &&
-        !(modal.kind === "external-agents" && modal.saving) &&
-        !(modal.kind === "custom-provider" && modal.saving) &&
-        !(modal.kind === "prompt-templates" && modal.saving) &&
-        !(modal.kind === "settings" && modal.saving) &&
-        !(
-          modal.kind === "sync" &&
-          (modal.lanShareBusy ||
-            modal.lanPullBusy ||
-            modal.lanScanBusy ||
-            modal.webdavAutoSaving ||
-            modal.fileExportBusy ||
-            modal.fileImportBusy)
-        ) &&
-        !(modal.kind === "update" && updateState.installing)
-      ) {
+      if (ev.key === "Escape" && canDismissActiveModal()) {
         ev.preventDefault();
         await setModal({ kind: "none" });
       }

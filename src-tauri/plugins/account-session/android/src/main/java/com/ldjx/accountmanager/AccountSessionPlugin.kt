@@ -9,6 +9,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
 import android.provider.Settings
+import android.webkit.WebView
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.FileProvider
@@ -157,10 +160,55 @@ class DownloadApkArgs {
 @TauriPlugin
 class AccountSessionPlugin(private val activity: Activity) : Plugin(activity) {
     @Volatile
+    private var hostWebView: WebView? = null
+
+    @Volatile
+    private var backCallbackRegistered: Boolean = false
+
+    @Volatile
     private var lastDownloadedUrl: String? = null
 
     @Volatile
     private var lastDownloadedPath: String? = null
+
+    override fun load(webView: WebView) {
+        super.load(webView)
+        hostWebView = webView
+        val componentActivity = activity as? ComponentActivity ?: return
+        // Tunda ke antrean UI agar callback ini selalu berada di lapisan teratas dispatcher Tauri.
+        webView.post {
+            if (backCallbackRegistered || activity.isFinishing || activity.isDestroyed) return@post
+            backCallbackRegistered = true
+            componentActivity.onBackPressedDispatcher.addCallback(
+                componentActivity,
+                object : OnBackPressedCallback(true) {
+                    override fun handleOnBackPressed() {
+                        val wv = hostWebView
+                        if (wv == null || activity.isFinishing || activity.isDestroyed) {
+                            isEnabled = false
+                            componentActivity.onBackPressedDispatcher.onBackPressed()
+                            return
+                        }
+                        wv.evaluateJavascript(
+                            "(function(){try{return Boolean(window.__maamHandleAndroidBack&&window.__maamHandleAndroidBack());}catch(e){return false;}})()"
+                        ) { raw ->
+                            val handled = raw?.trim()?.equals("true", ignoreCase = true) == true
+                            if (!handled) {
+                                isEnabled = false
+                                try {
+                                    componentActivity.onBackPressedDispatcher.onBackPressed()
+                                } finally {
+                                    if (!activity.isFinishing && !activity.isDestroyed) {
+                                        isEnabled = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            )
+        }
+    }
 
     @Command
     fun setUiLanguage(invoke: Invoke) {
